@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>MySQL Interview Q&A - Đầy Đủ & Chi Tiết</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        pre {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+        }
+
+        code {
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+
+        .example-box {
+            background-color: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+
+        .warning-box {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800">
+    <div class="max-w-7xl mx-auto p-6">
+        <h1 class="text-3xl font-bold mb-6 text-center text-blue-800">Ngân hàng Câu hỏi Phỏng vấn MySQL - Chi Tiết & Ví
+            Dụ</h1>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-6 flex-wrap">
+            <button class="tab-btn px-4 py-2 rounded bg-blue-600 text-white" data-tab="basic">Cơ bản (30 câu)</button>
+            <button class="tab-btn px-4 py-2 rounded bg-gray-300" data-tab="intermediate">Trung cấp (30 câu)</button>
+            <button class="tab-btn px-4 py-2 rounded bg-gray-300" data-tab="advanced">Nâng cao (28 câu)</button>
+        </div>
+
+        <!-- CONTENT -->
+        <div id="basic" class="tab-content space-y-3"></div>
+        <div id="intermediate" class="tab-content hidden space-y-3"></div>
+        <div id="advanced" class="tab-content hidden space-y-3"></div>
+    </div>
+
+    <script>
+        const data = {
+            basic: [
+                {
+                    q: "PHẦN 1 – Câu 1: Tại sao số điện thoại (Phone Number) toàn là số nhưng ta lại bắt buộc phải lưu dưới dạng VARCHAR (hoặc CHAR) mà tuyệt đối không được dùng INT?",
+                    a: `<p><strong>Lý do chính:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Số 0 đầu tiên:</strong> INT sẽ tự động bỏ số 0 (0123 → 123)</li>
+                        <li><strong>Mã quốc gia:</strong> Có dấu + (+84, +1...)</li>
+                        <li><strong>Không tính toán:</strong> Số điện thoại là định danh, không dùng để cộng trừ</li>
+                        <li><strong>Độ dài không cố định:</strong> Có số 10 số, 11 số, thậm chí 9 số</li>
+                        <li><strong>Ký tự đặc biệt:</strong> Có thể chứa dấu cách, dấu gạng ngang (090-123-4567)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ thực tế:</strong><br>
+                        ❌ INT: 0909123456 → Lưu thành 909123456 (mất số 0)<br>
+                        ✅ VARCHAR: '0909123456' → Giữ nguyên định dạng<br>
+                        ✅ VARCHAR: '+84-909-123-456' → Hỗ trợ mã quốc gia
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 2: Giả sử bạn cần lưu trữ cột Trạng thái đơn hàng chỉ có 3 giá trị: Mới, Đang giao, Hoàn thành. Bạn sẽ chọn kiểu dữ liệu nào tối ưu nhất trong MySQL để tiết kiệm bộ nhớ và hạn chế sai sót?",
+                    a: `<p><strong>Đáp án: ENUM</strong></p>
+                    <p class="mt-2">ENUM lưu trữ giá trị nội bộ dưới dạng số nguyên (1 byte cho đến 255 giá trị), nhưng hiển thị dưới dạng chuỗi.</p>
+                    <div class="example-box">
+                        <strong>Cách tạo:</strong>
+                        <pre><code>CREATE TABLE DonHang (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    trang_thai ENUM('Mới', 'Đang giao', 'Hoàn thành') DEFAULT 'Mới',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Chèn dữ liệu
+INSERT INTO DonHang (trang_thai) VALUES ('Mới');
+INSERT INTO DonHang (trang_thai) VALUES ('Đang giao');
+
+-- Lỗi: Giá trị không hợp lệ
+INSERT INTO DonHang (trang_thai) VALUES ('Đã hủy'); -- ERROR!</code></pre>
+                    </div>
+                    <p><strong>Lợi ích:</strong> Tiết kiệm 50-70% bộ nhớ so với VARCHAR, tự động validate dữ liệu.</p>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 3: Khi thiết kế bảng NhanVien, tại sao cột Email nên có ràng buộc UNIQUE? Điều gì xảy ra nếu không có ràng buộc này?",
+                    a: `<p><strong>Lý do cần UNIQUE:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Email thường dùng làm tên đăng nhập (username)</li>
+                        <li>Đảm bảo một email chỉ tạo được một tài khoản</li>
+                        <li>Tránh spam đăng ký, tránh xung đột khi reset mật khẩu</li>
+                        <li>Duy trì tính toàn vẹn dữ liệu</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ thảm họa khi không có UNIQUE:</strong>
+                        <pre><code>-- Không có UNIQUE
+INSERT INTO NhanVien (email, ten) VALUES ('john@gmail.com', 'John'); -- OK
+INSERT INTO NhanVien (email, ten) VALUES ('john@gmail.com', 'John Fake'); -- Vẫn OK!
+
+-- Kết quả: Cùng một email có 2 tài khoản
+-- Khi đăng nhập: Hệ thống không biết chọn tài khoản nào
+-- Reset mật khẩu: Gửi cho cả 2 người?</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Cách tạo đúng:</strong>
+                        <pre><code>CREATE TABLE NhanVien (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(255) UNIQUE NOT NULL,  -- Hoặc: CONSTRAINT uk_email UNIQUE (email)
+    ten VARCHAR(100) NOT NULL
+);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 4: Sự khác biệt về cơ chế lưu trữ giữa CHAR(10) và VARCHAR(10) là gì? Khi nào nên ưu tiên dùng CHAR?",
+                    a: `<p><strong>So sánh chi tiết:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Đặc điểm</th>
+                            <th class="border p-2">CHAR(10)</th>
+                            <th class="border p-2">VARCHAR(10)</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Lưu trữ</td>
+                            <td class="border p-2">Luôn 10 bytes, đệm khoảng trắng</td>
+                            <td class="border p-2">Độ dài thực tế + 1-2 bytes metadata</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Tốc độ</td>
+                            <td class="border p-2">Nhanh hơn (fixed-length)</td>
+                            <td class="border p-2">Chậm hơn chút (variable-length)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Bộ nhớ</td>
+                            <td class="border p-2">Tốn hơn nếu dữ liệu ngắn</td>
+                            <td class="border p-2">Tiết kiệm hơn</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- CHAR(10): Lưu 'ABC' → Thực tế lưu 'ABC       ' (7 dấu cách)
+-- VARCHAR(10): Lưu 'ABC' → Chỉ lưu 'ABC' (3 bytes + 1 byte metadata)</code></pre>
+                    </div>
+                    <p class="mt-2"><strong>Khi nào dùng CHAR:</strong> Mã quốc gia (VN, US, JP), mã giới tính (M/F), trạng thái (A/I - Active/Inactive), mã màu HEX (#FFFFFF).</p>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 5: Tại sao cần một cột ID tự tăng (AUTO_INCREMENT) làm khóa chính thay vì dùng họ tên?",
+                    a: `<p><strong>Khóa tự nhiên (Họ tên) vs Khóa Surrogate (ID):</strong></p>
+                    <div class="example-box">
+                        <strong>Vấn đề của khóa tự nhiên:</strong>
+                        <pre><code>-- Họ tên trùng lặp: Nguyễn Văn A có thể có 100 người
+-- Thay đổi theo thời gian: Nguyễn Văn A đổi tên thành Nguyễn Văn B
+-- Độ dài không cố định: 'Lê Văn A' vs 'Nguyễn Thị Thanh Thảo'
+-- Ký tự đặc biệt: Dấu tiếng Việt, khoảng trắng</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Lợi ích của ID tự tăng:</strong>
+                        <pre><code>CREATE TABLE NhanVien (
+    id INT PRIMARY KEY AUTO_INCREMENT,  -- 4 bytes, tăng tuần tự
+    ho_ten VARCHAR(100),
+    email VARCHAR(255)
+);
+
+-- JOIN nhanh: So sánh số nguyên nhanh hơn so sánh chuỗi
+-- Ổn định: ID=5 mãi là ID=5, dù đổi tên
+-- Ngắn gọn: WHERE id=5 vs WHERE ho_ten='Nguyễn Văn A'</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 6: Nếu xóa ID = 5 (lớn nhất) rồi insert mới, ID mới là bao nhiêu?",
+                    a: `<p><strong>Đáp án: ID mới sẽ là 6</strong> (không phải 5)</p>
+                    <div class="example-box">
+                        <strong>Giải thích:</strong>
+                        <pre><code>-- Bảng hiện tại có ID: 1, 2, 3, 4, 5
+DELETE FROM Bang WHERE id = 5;  -- Xóa ID 5
+-- Counter của AUTO_INCREMENT vẫn là 6
+
+INSERT INTO Bang (ten) VALUES ('Mới');  -- ID = 6
+
+-- Để reset về 5 (KHÔNG NÊN làm production):
+ALTER TABLE Bang AUTO_INCREMENT = 5;</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Lưu ý:</strong> Việc tái sử dụng ID đã xóa có thể gây lỗi nếu có bảng khác tham chiếu đến ID cũ (đã xóa). Luôn để AUTO_INCREMENT tự quản lý.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 7: Giá trị NULL và chuỗi rỗng khác nhau thế nào về ngữ nghĩa?",
+                    a: `<p><strong>Sự khác biệt cơ bản:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Đặc điểm</th>
+                            <th class="border p-2">NULL</th>
+                            <th class="border p-2">'' (Chuỗi rỗng)</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Ý nghĩa</td>
+                            <td class="border p-2">Không có dữ liệu / Không xác định</td>
+                            <td class="border p-2">Có dữ liệu nhưng rỗng</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Bộ nhớ</td>
+                            <td class="border p-2">Không chiếm byte</td>
+                            <td class="border p-2">Chiếm ít nhất 1 byte</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">So sánh</td>
+                            <td class="border p-2">Không thể so sánh bằng =</td>
+                            <td class="border p-2">Có thể so sánh bằng =''</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <strong>Ví dụ thực tế:</strong>
+                        <pre><code>-- NULL: Khách hàng chưa cung cấp số điện thoại
+-- '': Khách hàng xác nhận không có số điện thoại (hiếm gặp)
+
+SELECT * FROM KhachHang WHERE so_dien_thoai IS NULL;     -- Đúng
+SELECT * FROM KhachHang WHERE so_dien_thoai = NULL;      -- SAI! Không trả về kết quả
+SELECT * FROM KhachHang WHERE so_dien_thoai = '';        -- Tìm chuỗi rỗng
+
+-- COUNT khác nhau:
+SELECT COUNT(so_dien_thoai) FROM KhachHang;  -- Không đếm NULL
+SELECT COUNT(*) FROM KhachHang;              -- Đếm cả NULL</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 8: Tại sao không nên lưu danh sách sở thích trong một ô duy nhất?",
+                    a: `<p><strong>Vấn đề của việc lưu danh sách trong một cột:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Vi phạm <strong>Chuẩn hóa 1NF (First Normal Form)</strong>: Mỗi ô chỉ chứa một giá trị nguyên tử</li>
+                        <li>Khó tìm kiếm: LIKE '%thể thao%' sẽ tìm cả 'thể thao điện tử'</li>
+                        <li>Không tạo index hiệu quả được</li>
+                        <li>Khó cập nhật: Xóa một sở thích phải REPLACE toàn bộ chuỗi</li>
+                        <li>Khó thống kê: Đếm số người thích 'đọc sách'?</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>❌ Cách sai (Denormalized):</strong>
+                        <pre><code>CREATE TABLE NguoiDung_Sai (
+    id INT PRIMARY KEY,
+    ten VARCHAR(100),
+    so_thich VARCHAR(255)  -- 'đọc sách, du lịch, nấu ăn'
+);
+
+-- Tìm người thích 'du lịch'?
+SELECT * FROM NguoiDung_Sai WHERE so_thich LIKE '%du lịch%';
+-- Vấn đề: Cũng tìm thấy 'du lịch ẩm thực', 'du lịch bụi'...</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>✅ Cách đúng (Normalized):</strong>
+                        <pre><code>CREATE TABLE NguoiDung (
+    id INT PRIMARY KEY,
+    ten VARCHAR(100)
+);
+
+CREATE TABLE SoThich (
+    id INT PRIMARY KEY,
+    ten_so_thich VARCHAR(50) UNIQUE
+);
+
+CREATE TABLE NguoiDung_SoThich (
+    nguoi_dung_id INT,
+    so_thich_id INT,
+    PRIMARY KEY (nguoi_dung_id, so_thich_id),
+    FOREIGN KEY (nguoi_dung_id) REFERENCES NguoiDung(id),
+    FOREIGN KEY (so_thich_id) REFERENCES SoThich(id)
+);
+
+-- Dễ dàng tìm kiếm chính xác
+SELECT nd.ten FROM NguoiDung nd
+JOIN NguoiDung_SoThich ndst ON nd.id = ndst.nguoi_dung_id
+JOIN SoThich st ON ndst.so_thich_id = st.id
+WHERE st.ten_so_thich = 'du lịch';</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 9: Vì sao trong dự án thực tế người ta hạn chế SELECT *?",
+                    a: `<p><strong>Các vấn đề của SELECT *:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Tốn băng thông:</strong> Lấy cả cột không cần (TEXT, BLOB)</li>
+                        <li><strong>Không dùng được Covering Index:</strong> Index chỉ có 2 cột, SELECT * lấy 10 cột → phải đọc từ disk</li>
+                        <li><strong>Dễ lỗi khi thêm cột:</strong> Thêm cột mới có thể break ứng dụng</li>
+                        <li><strong>Khó debug:</strong> Không biết dữ liệu đến từ cột nào</li>
+                        <li><strong>Áp lực memory:</strong> ResultSet lớn hơn cần thiết</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Tránh:
+SELECT * FROM NhanVien WHERE phong_ban = 'IT';
+-- Lấy cả: id, ten, dia_chi, luong, anh_dai_dien (BLOB), lich_su (TEXT)...
+
+-- ✅ Nên:
+SELECT id, ten, email FROM NhanVien WHERE phong_ban = 'IT';
+-- Chỉ lấy 3 cột cần thiết, nhanh hơn, ít tốn bộ nhớ
+
+-- Đặc biệt quan trọng khi JOIN:
+SELECT 
+    nv.ten, 
+    pb.ten_phong_ban  -- Chỉ lấy cột cần
+FROM NhanVien nv
+JOIN PhongBan pb ON nv.phong_ban_id = pb.id;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 10: Vì sao WHERE Phone = NULL không trả về kết quả? Phải sửa thế nào?",
+                    a: `<p><strong>Lý do:</strong> NULL đại diện cho 'giá trị không xác định'. Bất kỳ phép so sánh nào với NULL (trừ IS NULL/IS NOT NULL) đều trả về UNKNOWN (không phải TRUE/FALSE).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ SAI - Không bao giờ trả về kết quả:
+SELECT * FROM KhachHang WHERE so_dien_thoai = NULL;
+
+-- ✅ ĐÚNG:
+SELECT * FROM KhachHang WHERE so_dien_thoai IS NULL;
+
+-- ✅ ĐÚNG - Tìm có giá trị:
+SELECT * FROM KhachHang WHERE so_dien_thoai IS NOT NULL;
+
+-- ✅ ĐÚNG - Kết hợp:
+SELECT * FROM KhachHang 
+WHERE so_dien_thoai IS NULL OR so_dien_thoai = '';</code></pre>
+                    </div>
+                    <p><strong>Quy tắc:</strong> NULL = NULL → UNKNOWN, NULL <> NULL → UNKNOWN, chỉ có IS NULL mới trả về TRUE/FALSE.</p>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 11: Phân biệt COUNT(*) và COUNT(TenCot). Khi nào khác nhau?",
+                    a: `<p><strong>Sự khác biệt:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>COUNT(*):</strong> Đếm tất cả các dòng, bất kể giá trị NULL hay không</li>
+                        <li><strong>COUNT(column):</strong> Đếm số dòng có giá trị khác NULL trong cột đó</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ minh họa:</strong>
+                        <pre><code>CREATE TABLE DonHang (
+    id INT PRIMARY KEY,
+    ten_khach VARCHAR(100),
+    ngay_giao DATE  -- Có thể NULL nếu chưa giao
+);
+
+INSERT INTO DonHang VALUES 
+(1, 'A', '2024-01-15'),
+(2, 'B', NULL),      -- Chưa giao
+(3, 'C', '2024-01-20'),
+(4, 'D', NULL);      -- Chưa giao
+
+-- Kết quả:
+SELECT COUNT(*) FROM DonHang;           -- 4 (tất cả đơn)
+SELECT COUNT(ngay_giao) FROM DonHang;   -- 2 (chỉ đơn đã giao)
+SELECT COUNT(id) FROM DonHang;          -- 4 (id không NULL)</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Lưu ý:</strong> COUNT(*) thường được tối ưu hơn COUNT(column) vì không cần kiểm tra NULL.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 12: Vì sao không dùng WHERE để lọc hàm tổng hợp?",
+                    a: `<p><strong>Thứ tự thực thi SQL:</strong> FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</p>
+                    <p class="mt-2"><strong>Vấn đề:</strong> WHERE chạy TRƯỚC GROUP BY, nên chưa có giá trị tổng hợp để lọc.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ LỖI: Không thể dùng WHERE với SUM
+SELECT phong_ban, SUM(luong) as tong_luong
+FROM NhanVien
+WHERE SUM(luong) > 10000000  -- ERROR! Invalid use of group function
+GROUP BY phong_ban;
+
+-- ✅ ĐÚNG: Dùng HAVING để lọc sau khi tính tổng
+SELECT phong_ban, SUM(luong) as tong_luong
+FROM NhanVien
+GROUP BY phong_ban
+HAVING SUM(luong) > 10000000;
+
+-- Kết hợp WHERE và HAVING:
+SELECT phong_ban, AVG(luong) as luong_tb
+FROM NhanVien
+WHERE trang_thai = 'Đang làm'  -- Lọc trước khi group
+GROUP BY phong_ban
+HAVING AVG(luong) > 15000000;  -- Lọc sau khi tính trung bình</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 13: LIKE '%a' và LIKE 'a%' khác nhau thế nào?",
+                    a: `<p><strong>Giải thích:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>%a:</strong> Kết thúc bằng 'a' (có bao nhiêu ký tự trước cũng được)</li>
+                        <li><strong>a%:</strong> Bắt đầu bằng 'a' (có bao nhiêu ký tự sau cũng được)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng: Ten (Maria, Anna, Alex, Bella, Clara)
+
+SELECT * FROM Bang WHERE ten LIKE '%a';  
+-- Kết quả: Maria, Anna, Bella, Clara (kết thúc bằng a)
+
+SELECT * FROM Bang WHERE ten LIKE 'a%';  
+-- Kết quả: Anna, Alex (bắt đầu bằng a)
+
+SELECT * FROM Bang WHERE ten LIKE '%a%'; 
+-- Kết quả: Tất cả (chứa a ở bất kỳ đâu)
+
+SELECT * FROM Bang WHERE ten LIKE '___a'; 
+-- Kết quả: Maria, Bella, Clara (đúng 4 ký tự, kết thúc bằng a)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 14: Khi ORDER BY mặc định, NULL ở đâu?",
+                    a: `<p><strong>Trong MySQL:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>ORDER BY ... ASC:</strong> NULL đứng đầu tiên (coi như nhỏ nhất)</li>
+                        <li><strong>ORDER BY ... DESC:</strong> NULL đứng cuối cùng</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE TABLE SanPham (
+    ten VARCHAR(50),
+    gia DECIMAL(10,2)  -- NULL nếu chưa có giá
+);
+
+INSERT INTO SanPham VALUES ('A', 100), ('B', NULL), ('C', 200), ('D', NULL);
+
+-- Mặc định ASC:
+SELECT * FROM SanPham ORDER BY gia;
+-- Kết quả: B(NULL), D(NULL), A(100), C(200)
+
+-- DESC:
+SELECT * FROM SanPham ORDER BY gia DESC;
+-- Kết quả: C(200), A(100), B(NULL), D(NULL)
+
+-- Đưa NULL xuống cuối (ASC):
+SELECT * FROM SanPham ORDER BY (gia IS NULL), gia;
+-- Kết quả: A(100), C(200), B(NULL), D(NULL)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 15: DISTINCT dùng để làm gì?",
+                    a: `<p><strong>Chức năng:</strong> Loại bỏ các giá trị trùng lặp, chỉ giữ lại giá trị duy nhất.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng NhanVien:
+-- | id | phong_ban | chuc_vu   |
+-- | 1  | IT        | Dev       |
+-- | 2  | IT        | Tester    |
+-- | 3  | HR        | Manager   |
+-- | 4  | IT        | Dev       |
+
+-- Lấy danh sách phòng ban duy nhất:
+SELECT DISTINCT phong_ban FROM NhanVien;
+-- Kết quả: IT, HR
+
+-- Lấy tổ hợp duy nhất:
+SELECT DISTINCT phong_ban, chuc_vu FROM NhanVien;
+-- Kết quả: (IT, Dev), (IT, Tester), (HR, Manager)
+
+-- Đếm số phòng ban khác nhau:
+SELECT COUNT(DISTINCT phong_ban) FROM NhanVien;  -- Kết quả: 2</code></pre>
+                    </div>
+                    <p><strong>Lưu ý:</strong> DISTINCT áp dụng cho toàn bộ SELECT, không chỉ một cột. DISTINCT hoạt động chậm hơn GROUP BY trong một số trường hợp.</p>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 16: Khác nhau giữa IN và BETWEEN?",
+                    a: `<p><strong>So sánh:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Toán tử</th>
+                            <th class="border p-2">Dùng cho</th>
+                            <th class="border p-2">Ví dụ</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">IN</td>
+                            <td class="border p-2">Tập giá trị rời rạc</td>
+                            <td class="border p-2">WHERE id IN (1, 3, 5)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">BETWEEN</td>
+                            <td class="border p-2">Khoảng liên tục</td>
+                            <td class="border p-2">WHERE gia BETWEEN 100 AND 200</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- IN: Danh sách cụ thể
+SELECT * FROM SanPham WHERE id IN (10, 20, 30, 40);
+SELECT * FROM KhachHang WHERE tinh_thanh IN ('HN', 'HCM', 'DN');
+
+-- BETWEEN: Khoảng giá trị (bao gồm cả 2 đầu)
+SELECT * FROM DonHang WHERE ngay_dat BETWEEN '2024-01-01' AND '2024-01-31';
+-- Tương đương: ngay_dat >= '2024-01-01' AND ngay_dat <= '2024-01-31'
+
+-- Kết hợp:
+SELECT * FROM SanPham 
+WHERE (gia BETWEEN 1000000 AND 5000000) 
+   OR danh_muc_id IN (1, 5, 9);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 17: Lấy tất cả khách hàng kể cả chưa mua hàng dùng JOIN gì?",
+                    a: `<p><strong>Đáp án: LEFT JOIN</strong></p>
+                    <p class="mt-2">LEFT JOIN lấy TẤT CẢ dòng từ bảng bên trái, kể cả không có match ở bảng bên phải.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng KhachHang: id=1 (A), id=2 (B), id=3 (C)
+-- Bảng DonHang: chỉ có đơn của khách 1 và 2
+
+-- INNER JOIN: Chỉ lấy khách có đơn hàng
+SELECT k.ten, d.ma_don
+FROM KhachHang k
+INNER JOIN DonHang d ON k.id = d.khach_hang_id;
+-- Kết quả: A (DH001), B (DH002) -- C biến mất!
+
+-- LEFT JOIN: Lấy tất cả khách, kể cả chưa mua
+SELECT k.ten, d.ma_don
+FROM KhachHang k
+LEFT JOIN DonHang d ON k.id = d.khach_hang_id;
+-- Kết quả: A (DH001), B (DH002), C (NULL)
+
+-- Lọc khách chưa từng mua:
+SELECT k.ten
+FROM KhachHang k
+LEFT JOIN DonHang d ON k.id = d.khach_hang_id
+WHERE d.id IS NULL;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 18: Join 2 bảng mà quên ON thì sao?",
+                    a: `<p><strong>Kết quả: Cartesian Product (Tích Descartes)</strong></p>
+                    <p class="mt-2">Mỗi dòng bảng A kết hợp với MỘT dòng bảng B. Nếu A có 1000 dòng, B có 1000 dòng → Kết quả 1,000,000 dòng!</p>
+                    <div class="example-box">
+                        <strong>Ví dụ thảm họa:</strong>
+                        <pre><code>-- Bảng A (3 dòng): 1, 2, 3
+-- Bảng B (3 dòng): X, Y, Z
+
+-- ❌ Quên ON:
+SELECT * FROM A JOIN B;  -- Hoặc: FROM A, B
+-- Kết quả: 3×3 = 9 dòng
+-- (1,X), (1,Y), (1,Z), (2,X), (2,Y), (2,Z), (3,X), (3,Y), (3,Z)
+
+-- ✅ Đúng:
+SELECT * FROM A JOIN B ON A.id = B.a_id;
+-- Kết quả: Chỉ các cặp match đúng</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Cảnh báo:</strong> Với bảng lớn, Cartesian Product có thể treo server, đầy disk, crash ứng dụng. Luôn kiểm tra kết quả với LIMIT trước.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 19: Khóa ngoại đảm bảo điều gì khi xóa danh mục có sản phẩm con?",
+                    a: `<p><strong>Toàn vẹn tham chiếu (Referential Integrity):</strong></p>
+                    <p class="mt-2">Khóa ngoại đảm bảo không thể xóa danh mục nếu còn sản phẩm thuộc danh mục đó (trừ khi cấu hình khác).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ các hành vi:</strong>
+                        <pre><code>-- 1. RESTRICT (mặc định): Không cho xóa
+ALTER TABLE SanPham ADD CONSTRAINT fk_dm 
+FOREIGN KEY (danh_muc_id) REFERENCES DanhMuc(id);
+-- Thử: DELETE FROM DanhMuc WHERE id = 1; → ERROR!
+
+-- 2. CASCADE: Tự động xóa sản phẩm con
+ALTER TABLE SanPham ADD CONSTRAINT fk_dm 
+FOREIGN KEY (danh_muc_id) REFERENCES DanhMuc(id) ON DELETE CASCADE;
+-- Xóa danh mục → Tự xóa hết sản phẩm trong danh mục
+
+-- 3. SET NULL: Đặt danh_muc_id thành NULL
+ALTER TABLE SanPham ADD CONSTRAINT fk_dm 
+FOREIGN KEY (danh_muc_id) REFERENCES DanhMuc(id) ON DELETE SET NULL;
+-- Xóa danh mục → Sản phẩm vẫn còn nhưng không thuộc danh mục nào</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 20: Cột Foreign Key có được NULL không?",
+                    a: `<p><strong>Được, nếu mối quan hệ là tùy chọn (optional).</strong></p>
+                    <p class="mt-2">NULL trong FK nghĩa là 'chưa được phân loại' hoặc 'không thuộc về ai'.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Nhân viên có thể chưa được phân công phòng ban
+CREATE TABLE NhanVien (
+    id INT PRIMARY KEY,
+    ten VARCHAR(100),
+    phong_ban_id INT,  -- Không có NOT NULL
+    FOREIGN KEY (phong_ban_id) REFERENCES PhongBan(id)
+);
+
+-- Hợp lệ:
+INSERT INTO NhanVien (ten, phong_ban_id) VALUES ('Nguyễn Văn A', 1);  -- Thuộc PB 1
+INSERT INTO NhanVien (ten, phong_ban_id) VALUES ('Trần Văn B', NULL); -- Chưa phân PB
+
+-- Tìm nhân viên chưa có phòng ban:
+SELECT * FROM NhanVien WHERE phong_ban_id IS NULL;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 21: DELETE không WHERE nguy hiểm thế nào?",
+                    a: `<p><strong>Hậu quả:</strong> Xóa toàn bộ dữ liệu bảng!</p>
+                    <div class="example-box">
+                        <strong>Ví dụ thảm họa:</strong>
+                        <pre><code>-- ❌ NGUY HIỂM: Xóa hết 1 triệu dòng!
+DELETE FROM DonHang;  -- Không có WHERE!
+
+-- ✅ An toàn: Luôn SELECT trước
+SELECT * FROM DonHang WHERE status = 'cancelled';
+-- Xác nhận đúng 50 dòng → Sau đó mới DELETE
+DELETE FROM DonHang WHERE status = 'cancelled';
+
+-- ✅ Có thể khôi phục nếu trong transaction
+START TRANSACTION;
+DELETE FROM DonHang WHERE id = 999;
+-- Ôi! Xóa nhầm! → ROLLBACK;
+COMMIT;</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Best Practice:</strong> 1) Luôn SELECT trước, 2) Dùng LIMIT khi test, 3) Bật safe mode (SET SQL_SAFE_UPDATES=1), 4) Backup trước khi xóa hàng loạt.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 22: Vì sao luôn SELECT trước UPDATE/DELETE?",
+                    a: `<p><strong>Quy tắc vàng:</strong> Xác nhận đúng tập dữ liệu trước khi thay đổi.</p>
+                    <div class="example-box">
+                        <strong>Workflow an toàn:</strong>
+                        <pre><code>-- Bước 1: Kiểm tra xem có bao nhiêu dòng sẽ bị ảnh hưởng
+SELECT * FROM NhanVien WHERE phong_ban = 'IT' AND luong > 50000000;
+-- Kết quả: 3 dòng (A, B, C) → Đúng như mong đợi
+
+-- Bước 2: Thực hiện UPDATE/DELETE với điều kiện giống hệt
+UPDATE NhanVien SET luong = luong * 1.1 
+WHERE phong_ban = 'IT' AND luong > 50000000;
+-- Affected rows: 3 → Khớp với SELECT
+
+-- Sai lầm phổ biến:
+UPDATE NhanVien SET luong = luong * 1.1 WHERE phong_ban = 'It'; 
+-- 'It' ≠ 'IT' → Không ảnh hưởng dòng nào hoặc sai dòng!</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 23: DELETE TABLE và DROP TABLE khác nhau?",
+                    a: `<p><strong>So sánh:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Lệnh</th>
+                            <th class="border p-2">Tác dụng</th>
+                            <th class="border p-2">Cấu trúc bảng</th>
+                            <th class="border p-2">Có thể ROLLBACK?</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">DELETE</td>
+                            <td class="border p-2">Xóa dữ liệu</td>
+                            <td class="border p-2">Giữ nguyên</td>
+                            <td class="border p-2">Có (trong transaction)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">TRUNCATE</td>
+                            <td class="border p-2">Xóa toàn bộ dữ liệu</td>
+                            <td class="border p-2">Giữ nguyên</td>
+                            <td class="border p-2">Không (DDL)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">DROP</td>
+                            <td class="border p-2">Xóa bảng</td>
+                            <td class="border p-2">Xóa luôn</td>
+                            <td class="border p-2">Không</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <pre><code>-- DELETE: Xóa dữ liệu, có thể có WHERE
+DELETE FROM NhanVien WHERE id > 100;
+
+-- TRUNCATE: Xóa sạch, nhanh hơn DELETE, reset AUTO_INCREMENT
+TRUNCATE TABLE NhanVien;
+
+-- DROP: Xóa bảng hoàn toàn (dữ liệu + cấu trúc + index)
+DROP TABLE NhanVien;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 24: Hai nguyên nhân phổ biến khiến INSERT lỗi?",
+                    a: `<p><strong>1. Vi phạm ràng buộc (Constraint Violation):</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>PRIMARY KEY/UNIQUE trùng lặp</li>
+                        <li>FOREIGN KEY không tồn tại ở bảng cha</li>
+                        <li>NOT NULL nhưng thiếu giá trị</li>
+                        <li>CHECK constraint không thỏa mãn</li>
+                    </ul>
+                    <p class="mt-2"><strong>2. Sai kiểu dữ liệu (Data Type Mismatch):</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Chuỗi vào cột INT</li>
+                        <li>Ngày sai định dạng</li>
+                        <li>Vượt quá độ dài cột</li>
+                    </ul>
+                    <div class="example-box">
+                        <pre><code>-- Lỗi 1: Trùng PK
+INSERT INTO NhanVien (id, ten) VALUES (1, 'A');  -- ID 1 đã tồn tại
+-- Error: Duplicate entry '1' for key 'PRIMARY'
+
+-- Lỗi 2: FK không tồn tại
+INSERT INTO SanPham (ten, danh_muc_id) VALUES ('Laptop', 999);  -- DM 999 không có
+-- Error: Cannot add or update a child row
+
+-- Lỗi 3: Sai kiểu
+INSERT INTO NhanVien (tuoi) VALUES ('hai mươi');  -- Cần số
+-- Error: Incorrect integer value</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 25: Index là gì? Vì sao không index mọi cột?",
+                    a: `<p><strong>Index là cấu trúc dữ liệu (thường là B-Tree) giúp tìm kiếm nhanh hơn.</strong></p>
+                    <p class="mt-2">Giống như mục lục sách: Thay vì đọc từng trang (Full Table Scan), index cho biết dữ liệu ở đâu.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Không index: Quét 1 triệu dòng để tìm
+SELECT * FROM NhanVien WHERE email = 'a@b.com';  -- Chậm
+
+-- Có index: Tìm trong cây B-Tree (logarithmic time)
+CREATE INDEX idx_email ON NhanVien(email);
+SELECT * FROM NhanVien WHERE email = 'a@b.com';  -- Nhanh</code></pre>
+                    </div>
+                    <p class="mt-2"><strong>Tại sao không index hết?</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Chậm INSERT/UPDATE/DELETE:</strong> Mỗi thay đổi dữ liệu phải cập nhật index</li>
+                        <li><strong>Tốn disk:</strong> Index chiếm 10-30% dung lượng bảng</li>
+                        <li><strong>Tốn RAM:</strong> Index cần cache trong memory</li>
+                        <li><strong>Optimizer nhầm lẫn:</strong> Quá nhiều index có thể chọn sai plan</li>
+                    </ul>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 26: Transaction là gì?",
+                    a: `<p><strong>Transaction là nhóm các thao tác SQL được thực thi như một đơn vị duy nhất.</strong></p>
+                    <p class="mt-2">Tuân theo <strong>ACID:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Atomicity:</strong> Hoặc tất cả thành công, hoặc tất cả thất bại</li>
+                        <li><strong>Consistency:</strong> Dữ liệu luôn hợp lệ</li>
+                        <li><strong>Isolation:</strong> Các transaction không ảnh hưởng lẫn nhau</li>
+                        <li><strong>Durability:</strong> Dữ liệu được lưu vĩnh viễn sau COMMIT</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ chuyển tiền:</strong>
+                        <pre><code>START TRANSACTION;
+
+-- Trừ tiền tài khoản A
+UPDATE TaiKhoan SET so_du = so_du - 1000000 WHERE id = 'A';
+
+-- Cộng tiền tài khoản B
+UPDATE TaiKhoan SET so_du = so_du + 1000000 WHERE id = 'B';
+
+-- Nếu cả 2 lệnh OK:
+COMMIT;  -- Lưu vĩnh viễn
+
+-- Nếu có lỗi (ví dụ B không tồn tại):
+ROLLBACK;  -- Hoàn tác, A không bị mất tiền</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 27: View khác bảng thật thế nào?",
+                    a: `<p><strong>So sánh:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Đặc điểm</th>
+                            <th class="border p-2">Table</th>
+                            <th class="border p-2">View</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Lưu trữ dữ liệu</td>
+                            <td class="border p-2">Có (vật lý)</td>
+                            <td class="border p-2">Không (ảo)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Cập nhật</td>
+                            <td class="border p-2">Trực tiếp</td>
+                            <td class="border p-2">Có thể (có điều kiện)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Độ phức tạp</td>
+                            <td class="border p-2">Cấu trúc cố định</td>
+                            <td class="border p-2">Có thể JOIN, GROUP BY...</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Tạo view báo cáo doanh thu
+CREATE VIEW BaoCaoDoanhThu AS
+SELECT 
+    DATE_FORMAT(ngay_dat, '%Y-%m') as thang,
+    SUM(tong_tien) as doanh_thu,
+    COUNT(*) as so_don
+FROM DonHang
+WHERE trang_thai = 'Hoàn thành'
+GROUP BY DATE_FORMAT(ngay_dat, '%Y-%m');
+
+-- Sử dụng như bảng thật:
+SELECT * FROM BaoCaoDoanhThu WHERE thang = '2024-01';
+
+-- Ưu điểm:
+-- 1. Che giấu logic phức tạp
+-- 2. Bảo mật: User chỉ thấy dữ liệu qua view, không thấy bảng gốc
+-- 3. Tái sử dụng query</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 28: -- và # trong MySQL dùng làm gì?",
+                    a: `<p><strong>Để viết chú thích (comment), MySQL bỏ qua khi thực thi.</strong></p>
+                    <div class="example-box">
+                        <strong>Các loại comment:</strong>
+                        <pre><code>-- Comment một dòng (chuẩn SQL)
+SELECT * FROM NhanVien;  -- Lấy tất cả nhân viên
+
+# Comment một dòng (riêng MySQL)
+SELECT * FROM NhanVien;  # Cũng là comment
+
+/* Comment nhiều dòng */
+SELECT 
+    id,      /* Mã nhân viên */
+    ten,     /* Tên đầy đủ */
+    luong    /* Lương tháng */
+FROM NhanVien;
+
+/*!50001 VIEW */  -- Comment có điều kiện (thực thi nếu MySQL >= 5.0.1)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 29: Lưu ngày sinh dạng VARCHAR có bất cập gì?",
+                    a: `<p><strong>Nhiều vấn đề nghiêm trọng:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Sắp xếp sai:</strong> '01-02-2000' > '31-12-1999' (so sánh chuỗi)</li>
+                        <li><strong>Tính toán khó:</strong> Không dùng được DATE_ADD, DATEDIFF</li>
+                        <li><strong>Định dạng không nhất quán:</strong> Có người nhập 2000-01-01, có người 01/01/2000</li>
+                        <li><strong>Không validate:</strong> Có thể nhập '99-99-9999'</li>
+                        <li><strong>Tốn bộ nhớ:</strong> VARCHAR(10) > DATE (3 bytes)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ thảm họa:</strong>
+                        <pre><code>-- VARCHAR: Sắp xếp sai
+SELECT * FROM NhanVien ORDER BY ngay_sinh;
+-- Kết quả: 01-01-2020, 01-02-1990, 02-01-2021 (Sai!)
+
+-- DATE: Sắp xếp đúng
+SELECT * FROM NhanVien ORDER BY ngay_sinh;
+-- Kết quả: 1990-02-01, 2020-01-01, 2021-01-02 (Đúng!)
+
+-- Tính tuổi dễ dàng:
+SELECT TIMESTAMPDIFF(YEAR, ngay_sinh, CURDATE()) as tuoi
+FROM NhanVien;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 1 – Câu 30: Khi nào bắt buộc dùng Alias cho bảng?",
+                    a: `<p><strong>Trường hợp bắt buộc:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Self Join:</strong> Join bảng với chính nó</li>
+                        <li><strong>Subquery:</strong> Bắt buộc đặt tên cho derived table</li>
+                        <li><strong>Tên dài:</strong> Rút gọn cho dễ đọc</li>
+                        <li><strong>Ambiguous column:</strong> Hai bảng có cột trùng tên</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- 1. Self Join (Bắt buộc alias)
+SELECT 
+    n1.ten as nhan_vien,
+    n2.ten as quan_ly
+FROM NhanVien n1
+JOIN NhanVien n2 ON n1.quan_ly_id = n2.id;
+
+-- 2. Subquery (Bắt buộc alias)
+SELECT * FROM (SELECT * FROM DonHang WHERE nam = 2024) AS dh_2024;
+
+-- 3. Tên dài + tránh ambiguous
+SELECT 
+    kh.ten as ten_khach,
+    dh.ma_don
+FROM KhachHang kh
+JOIN DonHang dh ON kh.id = dh.khach_hang_id;</code></pre>
+                    </div>`
+                }
+            ],
+            intermediate: [
+                {
+                    q: "PHẦN 2 – Câu 1: Chuyển quan hệ N-N trong ERD thành bảng vật lý thế nào?",
+                    a: `<p><strong>Bảng liên kết (Junction/Associative Table):</strong></p>
+                    <p class="mt-2">Tạo bảng thứ 3 chứa khóa ngoại từ cả 2 bảng, thường dùng Composite Primary Key.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ: Sinh viên - Môn học (N-N)</strong>
+                        <pre><code>-- Bảng 1
+CREATE TABLE SinhVien (
+    id INT PRIMARY KEY,
+    ten VARCHAR(100)
+);
+
+-- Bảng 2
+CREATE TABLE MonHoc (
+    id INT PRIMARY KEY,
+    ten_mon VARCHAR(100)
+);
+
+-- Bảng liên kết N-N (Junction Table)
+CREATE TABLE DangKy (
+    sinh_vien_id INT,
+    mon_hoc_id INT,
+    ngay_dang_ky DATE DEFAULT CURDATE(),
+    diem_so DECIMAL(4,2),
+    PRIMARY KEY (sinh_vien_id, mon_hoc_id),  -- Composite PK
+    FOREIGN KEY (sinh_vien_id) REFERENCES SinhVien(id),
+    FOREIGN KEY (mon_hoc_id) REFERENCES MonHoc(id)
+);
+
+-- Truy vấn: Tìm sinh viên học môn 'Toán'
+SELECT sv.ten 
+FROM SinhVien sv
+JOIN DangKy dk ON sv.id = dk.sinh_vien_id
+JOIN MonHoc mh ON dk.mon_hoc_id = mh.id
+WHERE mh.ten_mon = 'Toán';</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 2: Khác biệt cốt lõi giữa PRIMARY KEY và UNIQUE?",
+                    a: `<p><strong>So sánh chi tiết:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Đặc điểm</th>
+                            <th class="border p-2">PRIMARY KEY</th>
+                            <th class="border p-2">UNIQUE</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Số lượng/bảng</td>
+                            <td class="border p-2">Chỉ 1</td>
+                            <td class="border p-2">Nhiều</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">NULL</td>
+                            <td class="border p-2">Không được</td>
+                            <td class="border p-2">Được (1 giá trị NULL)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Mục đích</td>
+                            <td class="border p-2">Định danh duy nhất</td>
+                            <td class="border p-2">Đảm bảo tính duy nhất</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Clustered Index</td>
+                            <td class="border p-2">Có (InnoDB)</td>
+                            <td class="border p-2">Không (Non-clustered)</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE TABLE NguoiDung (
+    id INT PRIMARY KEY,              -- Khóa chính, không NULL
+    email VARCHAR(255) UNIQUE,       -- Có thể có 1 NULL
+    cmnd VARCHAR(20) UNIQUE,         -- Một người có thể chưa có CMND
+    so_dien_thoai VARCHAR(15) UNIQUE -- Có thể chưa có SĐT
+);
+
+-- OK: Có thể có nhiều NULL trong các cột UNIQUE khác nhau
+INSERT INTO NguoiDung VALUES (1, 'a@b.com', NULL, NULL);
+INSERT INTO NguoiDung VALUES (2, 'b@c.com', NULL, NULL);  -- OK, NULL ≠ NULL trong UNIQUE</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 3: Vì sao DROP TABLE nên có IF EXISTS?",
+                    a: `<p><strong>Mục đích: Tạo script idempotent</strong> - Có thể chạy nhiều lần mà không lỗi.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Lỗi nếu bảng không tồn tại:
+DROP TABLE NhanVien;
+-- Error: Unknown table 'test.NhanVien'
+
+-- ✅ An toàn:
+DROP TABLE IF EXISTS NhanVien;
+-- Nếu tồn tại thì xóa, không thì bỏ qua (Warning nhẹ)
+
+-- Ứng dụng trong migration:
+DROP TABLE IF EXISTS NhanVien;
+CREATE TABLE NhanVien (...);
+
+-- Hoặc chỉ tạo nếu chưa có:
+CREATE TABLE IF NOT EXISTS NhanVien (...);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 4: Crow's Foot trong ERD biểu diễn gì?",
+                    a: `<p><strong>Ký hiệu chân chim (Crow's Foot) biểu diễn cardinality (số lượng) của quan hệ:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>|</strong> : Một và chỉ một (One and only one)</li>
+                        <li><strong>O</strong> : Không hoặc một (Zero or one)</li>
+                        <li><strong>⟵<</strong> (Chân chim) : Nhiều (One or many)</li>
+                        <li><strong>O⟵<</strong> : Không hoặc nhiều (Zero or many)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ diễn giải:</strong>
+                        <pre><code>-- Khách hàng (1) ----< (0..*) Đơn hàng
+-- | : Một khách hàng
+-- O< : Có 0 đến nhiều đơn hàng
+
+-- Nhân viên (1) ----| (1) Phòng ban
+-- | : Một nhân viên
+-- | : Thuộc đúng 1 phòng ban
+
+-- Sản phẩm (0..1) ----< (0..*) Thuộc tính
+-- O : Sản phẩm có thể không có thuộc tính
+-- O< : Thuộc tính có thể thuộc 0 hoặc 1 sản phẩm</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 5: Toàn vẹn tham chiếu là gì?",
+                    a: `<p><strong>Referential Integrity:</strong> Đảm bảo mối quan hệ giữa bảng cha (parent) và bảng con (child) luôn hợp lệ.</p>
+                    <p class="mt-2"><strong>Quy tắc:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Không thể thêm dòng con nếu cha không tồn tại</li>
+                        <li>Không thể xóa cha nếu còn con (tùy cấu hình)</li>
+                        <li>Không thể sửa khóa chính cha nếu còn con tham chiếu</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE TABLE PhongBan (
+    id INT PRIMARY KEY,
+    ten VARCHAR(50)
+);
+
+CREATE TABLE NhanVien (
+    id INT PRIMARY KEY,
+    ten VARCHAR(50),
+    phong_ban_id INT,
+    FOREIGN KEY (phong_ban_id) REFERENCES PhongBan(id)
+        ON DELETE RESTRICT  -- Không cho xóa nếu còn nhân viên
+        ON UPDATE CASCADE   -- Tự động cập nhật nếu đổi ID phòng ban
+);
+
+-- Thêm phòng ban trước
+INSERT INTO PhongBan VALUES (1, 'IT');
+
+-- Thêm nhân viên (hợp lệ)
+INSERT INTO NhanVien VALUES (1, 'A', 1);
+
+-- ❌ Lỗi: Thêm vào phòng ban không tồn tại
+INSERT INTO NhanVien VALUES (2, 'B', 99);
+
+-- ❌ Lỗi: Xóa phòng ban còn nhân viên
+DELETE FROM PhongBan WHERE id = 1;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 6: ALTER TABLE thêm NOT NULL khi có NULL?",
+                    a: `<p><strong>MySQL sẽ từ chối lệnh ALTER nếu có dữ liệu NULL hiện tại mà không có DEFAULT.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng hiện tại có NULL
+SELECT * FROM SanPham;
+-- | id | ten   | gia   |
+-- | 1  | Áo    | 100   |
+-- | 2  | Quần  | NULL  |  -- Dòng này đang NULL
+
+-- ❌ Lỗi:
+ALTER TABLE SanPham MODIFY gia DECIMAL(10,2) NOT NULL;
+-- Error: Invalid use of NULL value
+
+-- ✅ Cách 1: Cập nhật NULL trước
+UPDATE SanPham SET gia = 0 WHERE gia IS NULL;
+ALTER TABLE SanPham MODIFY gia DECIMAL(10,2) NOT NULL;
+
+-- ✅ Cách 2: Thêm DEFAULT
+ALTER TABLE SanPham 
+MODIFY gia DECIMAL(10,2) NOT NULL DEFAULT 0;
+-- MySQL tự động đổi NULL thành 0 rồi áp dụng NOT NULL</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 7: Thứ tự thực thi logic SELECT?",
+                    a: `<p><strong>Thứ tự logic (Logical Processing Order):</strong></p>
+                    <ol class="list-decimal ml-5 mt-2 space-y-1 font-mono">
+                        <li>FROM (+ JOIN)</li>
+                        <li>WHERE</li>
+                        <li>GROUP BY</li>
+                        <li>HAVING</li>
+                        <li>SELECT (column selection + aliases)</li>
+                        <li>ORDER BY</li>
+                        <li>LIMIT / OFFSET</li>
+                    </ol>
+                    <div class="example-box">
+                        <strong>Ví dụ chứng minh:</strong>
+                        <pre><code>SELECT 
+    phong_ban,
+    AVG(luong) as luong_tb        -- 5. Tính và đặt alias
+FROM NhanVien                    -- 1. Lấy bảng
+WHERE trang_thai = 'Đang làm'    -- 2. Lọc dòng
+GROUP BY phong_ban               -- 3. Nhóm
+HAVING AVG(luong) > 10000000     -- 4. Lọc nhóm
+ORDER BY luong_tb DESC           -- 6. Dùng alias được vì SELECT đã chạy
+LIMIT 10;                        -- 7. Giới hạn
+
+-- Vì sao alias không dùng được trong WHERE?
+-- Vì WHERE chạy TRƯỚC SELECT (bước 2 < bước 5)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 8: WHERE và HAVING khác nhau logic xử lý?",
+                    a: `<p><strong>WHERE lọc dòng (row), HAVING lọc nhóm (group).</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Tính lương trung bình theo phòng ban, chỉ tính nhân viên đang làm
+-- và chỉ hiển thị phòng ban có lương TB > 15 triệu
+
+SELECT 
+    phong_ban,
+    AVG(luong) as luong_tb,
+    COUNT(*) as so_nv
+FROM NhanVien
+WHERE trang_thai = 'Đang làm'     -- Lọc trước khi nhóm: Chỉ lấy NV đang làm
+GROUP BY phong_ban
+HAVING AVG(luong) > 15000000      -- Lọc sau khi nhóm: Chỉ lấy PB lương cao
+ORDER BY luong_tb DESC;
+
+-- Giải thích luồng:
+-- 1. WHERE loại bỏ nhân viên nghỉ việc
+-- 2. GROUP BY gom nhóm phòng ban còn lại
+-- 3. Tính AVG cho mỗi nhóm
+-- 4. HAVING loại bỏ nhóm có AVG thấp
+-- 5. SELECT trả về kết quả</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 9: JOIN lấy cả khách chưa mua?",
+                    a: `<p><strong>Đáp án: LEFT JOIN</strong></p>
+                    <p class="mt-2">Lấy tất cả từ bảng trái (Khách hàng), kể cả không có match ở bảng phải (Đơn hàng).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Danh sách tất cả khách và số đơn hàng (kể cả 0 đơn)
+SELECT 
+    k.id,
+    k.ten,
+    COUNT(d.id) as so_don,           -- COUNT không đếm NULL
+    COALESCE(SUM(d.tong_tien), 0) as tong_chi_tieu
+FROM KhachHang k
+LEFT JOIN DonHang d ON k.id = d.khach_hang_id
+GROUP BY k.id, k.ten;
+
+-- Kết quả:
+-- | id | ten    | so_don | tong_chi_tieu |
+-- | 1  | Nguyễn | 5      | 5000000       |
+-- | 2  | Trần   | 0      | 0             |  -- Khách chưa mua
+-- | 3  | Lê     | 2      | 2000000       |</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 10: Mô phỏng FULL OUTER JOIN?",
+                    a: `<p><strong>MySQL không hỗ trợ FULL OUTER JOIN, dùng UNION để mô phỏng:</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng A: 1, 2, 3 | Bảng B: 2, 3, 4
+-- FULL OUTER JOIN mong muốn: 1, 2, 3, 4 (tất cả từ cả 2 bảng)
+
+SELECT 
+    a.id as a_id, 
+    b.id as b_id,
+    COALESCE(a.ten, b.ten) as ten
+FROM BangA a
+LEFT JOIN BangB b ON a.id = b.id
+
+UNION  -- Loại bỏ trùng lặp (UNION ALL giữ lại)
+
+SELECT 
+    a.id as a_id, 
+    b.id as b_id,
+    COALESCE(a.ten, b.ten) as ten
+FROM BangB b
+LEFT JOIN BangA a ON a.id = b.id;
+
+-- Kết quả:
+-- a_id | b_id | ten
+-- 1    | NULL | A1      (chỉ có trong A)
+-- 2    | 2    | A2/B2   (có trong cả 2)
+-- 3    | 3    | A3/B3   (có trong cả 2)
+-- NULL | 4    | B4      (chỉ có trong B)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 11: LIMIT và OFFSET giải quyết bài toán gì?",
+                    a: `<p><strong>Phân trang (Pagination):</strong> Hiển thị dữ liệu theo từng trang, không load hết.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Giả sử có 1000 sản phẩm, hiển thị 20 sản phẩm/trang
+
+-- Trang 1: Lấy 20 dòng đầu
+SELECT * FROM SanPham 
+ORDER BY ngay_tao DESC 
+LIMIT 20 OFFSET 0;  -- Hoặc: LIMIT 0, 20
+
+-- Trang 2: Bỏ qua 20, lấy tiếp 20
+SELECT * FROM SanPham 
+ORDER BY ngay_tao DESC 
+LIMIT 20 OFFSET 20;  -- Hoặc: LIMIT 20, 20
+
+-- Trang 3:
+SELECT * FROM SanPham 
+ORDER BY ngay_tao DESC 
+LIMIT 20 OFFSET 40;
+
+-- Tính OFFSET: (page_number - 1) * page_size</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Lưu ý:</strong> OFFSET lớn chậm vì MySQL vẫn phải đọc và bỏ qua n dòng. Với dữ liệu lớn, dùng keyset pagination (WHERE id > last_id).
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 12: Vì sao SELECT cột phải nằm trong GROUP BY?",
+                    a: `<p><strong>SQL Standard yêu cầu:</strong> Mọi cột trong SELECT không dùng hàm tổng hợp phải nằm trong GROUP BY.</p>
+                    <p class="mt-2"><strong>Lý do:</strong> Nếu không, MySQL không biết lấy giá trị nào trong nhóm (có thể khác nhau).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng: NV(id, ten, phong_ban, luong)
+-- | 1 | A | IT | 1000 |
+-- | 2 | B | IT | 2000 |
+
+-- ❌ Lỗi/Sai lầm:
+SELECT ten, phong_ban, AVG(luong) 
+FROM NhanVien 
+GROUP BY phong_ban;
+-- ten nên là 'A' hay 'B'? Không xác định!
+
+-- ✅ Đúng:
+SELECT phong_ban, AVG(luong) 
+FROM NhanVien 
+GROUP BY phong_ban;
+
+-- Hoặc dùng hàm tổng hợp cho ten:
+SELECT 
+    phong_ban, 
+    GROUP_CONCAT(ten) as danh_sach,  -- 'A,B'
+    AVG(luong) 
+FROM NhanVien 
+GROUP BY phong_ban;</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>MySQL ONLY_FULL_GROUP_BY:</strong> Nếu bật chế độ này (mặc định từ 5.7), query sai sẽ báo lỗi thay vì trả kết quả ngẫu nhiên.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 13: Khi nào COUNT(*) khác COUNT(col)?",
+                    a: `<p><strong>Khi cột có giá trị NULL:</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE TABLE DonHang (
+    id INT PRIMARY KEY,
+    ngay_giao DATE  -- NULL nếu chưa giao
+);
+
+INSERT INTO DonHang VALUES 
+(1, '2024-01-15'),
+(2, NULL),  -- Chưa giao
+(3, '2024-01-20'),
+(4, NULL);  -- Chưa giao
+
+-- Kết quả:
+SELECT COUNT(*) FROM DonHang;        -- 4 (tất cả đơn)
+SELECT COUNT(ngay_giao) FROM DonHang; -- 2 (chỉ đơn đã giao)
+SELECT COUNT(id) FROM DonHang;        -- 4 (id không NULL)
+
+-- Ứng dụng: Tính tỷ lệ giao hàng thành công
+SELECT 
+    COUNT(ngay_giao) * 100.0 / COUNT(*) as ty_le_giao
+FROM DonHang;  -- Kết quả: 50%</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 14: Self-Join là gì?",
+                    a: `<p><strong>Join bảng với chính nó,</strong> dùng alias để phân biệt.</p>
+                    <p class="mt-2"><strong>Ứng dụng:</strong> Quan hệ phân cấp (nhân viên - quản lý), so sánh dòng trong cùng bảng.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ: Cây tổ chức nhân viên</strong>
+                        <pre><code>CREATE TABLE NhanVien (
+    id INT PRIMARY KEY,
+    ten VARCHAR(50),
+    quan_ly_id INT,
+    FOREIGN KEY (quan_ly_id) REFERENCES NhanVien(id)
+);
+
+-- Tìm nhân viên và tên quản lý trực tiếp
+SELECT 
+    nv.ten as nhan_vien,
+    ql.ten as quan_ly
+FROM NhanVien nv
+LEFT JOIN NhanVien ql ON nv.quan_ly_id = ql.id;
+
+-- Kết quả:
+-- | nhan_vien | quan_ly  |
+-- | Giám đốc  | NULL     |  -- Cấp cao nhất
+-- | Trưởng PB | Giám đốc |
+-- | Nhân viên | Trưởng PB|</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Ví dụ khác: Tìm cặp có cùng ngày sinh</strong>
+                        <pre><code>SELECT 
+    a.ten as nguoi_1,
+    b.ten as nguoi_2,
+    a.ngay_sinh
+FROM NhanVien a
+JOIN NhanVien b ON a.ngay_sinh = b.ngay_sinh AND a.id < b.id;
+-- a.id < b.id để tránh (A,B) và (B,A) trùng lặp</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 15: Correlated Subquery khác gì Subquery thường?",
+                    a: `<p><strong>Correlated Subquery:</strong> Tham chiếu đến cột của bảng ngoài, thực thi lặp lại cho mỗi dòng.</p>
+                    <p class="mt-2"><strong>Non-correlated:</strong> Độc lập, chỉ chạy một lần.</p>
+                    <div class="example-box">
+                        <strong>So sánh:</strong>
+                        <pre><code>-- Non-correlated (Chạy 1 lần)
+SELECT * FROM NhanVien 
+WHERE phong_ban_id IN (SELECT id FROM PhongBan WHERE ten = 'IT');
+-- Subquery trả về danh sách ID, so sánh một lần
+
+-- Correlated (Chạy N lần - N = số nhân viên)
+SELECT * FROM NhanVien nv
+WHERE luong > (SELECT AVG(luong) FROM NhanVien WHERE phong_ban_id = nv.phong_ban_id);
+-- Subquery phải tính AVG riêng cho từng phòng ban của nhân viên đang xét</code></pre>
+                    </div>
+                    <p class="mt-2"><strong>Hiệu năng:</strong> Correlated thường chậm hơn vì thực thi lặp. Có thể tối ưu bằng JOIN.</p>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 16: Derived Table bắt buộc có gì?",
+                    a: `<p><strong>Bắt buộc có ALIAS (tên bảng tạm).</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Lỗi: Thiếu alias
+SELECT * FROM (SELECT * FROM DonHang WHERE nam = 2024);
+-- Error: Every derived table must have its own alias
+
+-- ✅ Đúng:
+SELECT * FROM (SELECT * FROM DonHang WHERE nam = 2024) AS dh_2024;
+
+-- Ứng dụng: Tính trung bình của trung bình
+SELECT AVG(doanh_thu_tb) 
+FROM (
+    SELECT 
+        khach_hang_id, 
+        AVG(tong_tien) as doanh_thu_tb
+    FROM DonHang
+    GROUP BY khach_hang_id
+) AS tb_theo_khach;  -- Bắt buộc có alias
+
+-- Nhiều derived table:
+SELECT * 
+FROM (SELECT ... ) AS a
+JOIN (SELECT ... ) AS b ON a.id = b.id;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 17: Subquery trả NULL thì so sánh ra sao?",
+                    a: `<p><strong>Kết quả là UNKNOWN (không phải TRUE/FALSE), trong thực tế là FALSE.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Subquery trả NULL (không có phòng ban nào tên 'XYZ')
+SELECT * FROM NhanVien 
+WHERE phong_ban_id = (SELECT id FROM PhongBan WHERE ten = 'XYZ');
+-- Kết quả: Không có dòng nào (NULL không bằng gì cả)
+
+-- So sánh với danh sách NULL
+SELECT * FROM NhanVien 
+WHERE id IN (SELECT quan_ly_id FROM NhanVien WHERE id > 999);
+-- IN (NULL) hoặc IN (1, 2, NULL) đều khó xử lý
+
+-- Giải pháp dùng EXISTS thay vì IN
+SELECT * FROM NhanVien nv
+WHERE EXISTS (
+    SELECT 1 FROM PhongBan 
+    WHERE id = nv.phong_ban_id AND ten = 'IT'
+);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 18: Khi nào ưu tiên EXISTS?",
+                    a: `<p><strong>Dùng EXISTS khi:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Bảng con lớn (subquery trả nhiều dòng)</li>
+                        <li>Chỉ cần kiểm tra có/không, không cần dữ liệu</li>
+                        <li>Tránh vấn đề NULL với NOT IN</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Tìm khách hàng có ít nhất một đơn hàng (EXISTS nhanh hơn IN)
+SELECT * FROM KhachHang k
+WHERE EXISTS (
+    SELECT 1 FROM DonHang d 
+    WHERE d.khach_hang_id = k.id
+);
+-- EXISTS dừng ngay khi tìm thấy 1 dòng, không cần đọc hết bảng DonHang
+
+-- Tương đương nhưng kém hiệu quả hơn với bảng lớn:
+SELECT * FROM KhachHang 
+WHERE id IN (SELECT khach_hang_id FROM DonHang);  -- Phải đọc và materialize toàn bộ
+
+-- NOT EXISTS vs NOT IN (NOT EXISTS an toàn hơn với NULL)
+SELECT * FROM KhachHang k
+WHERE NOT EXISTS (
+    SELECT 1 FROM DonHang d WHERE d.khach_hang_id = k.id
+);  -- Tìm khách chưa có đơn hàng (đúng)
+
+SELECT * FROM KhachHang 
+WHERE id NOT IN (SELECT khach_hang_id FROM DonHang);  
+-- Sai nếu có khách_hang_id NULL trong DonHang!</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 19: View có chiếm dung lượng lưu trữ không?",
+                    a: `<p><strong>Không chiếm dung lượng lưu trữ dữ liệu,</strong> chỉ lưu định nghĩa (query text) trong system catalog.</p>
+                    <p class="mt-2">Mỗi lần truy vấn view, MySQL thực thi query bên trong (trừ Materialized View).</p>
+                    <div class="example-box">
+                        <strong>So sánh:</strong>
+                        <pre><code>-- View (Virtual): Không lưu dữ liệu
+CREATE VIEW DonHang_Lon AS
+SELECT * FROM DonHang WHERE tong_tien > 10000000;
+
+-- Table (Physical): Có lưu dữ liệu
+CREATE TABLE DonHang_Lon_Table AS  -- Hoặc CREATE TABLE... SELECT
+SELECT * FROM DonHang WHERE tong_tien > 10000000;
+
+-- Kiểm tra dung lượng:
+-- View: ~0 bytes (chỉ metadata)
+-- Table: Dung lượng tương đương số dòng × kích thước dòng
+
+-- Ví dụ Materialized View (MySQL 8.0.13+):
+CREATE TABLE Mat_View AS SELECT ...;
+-- Cần tự refresh: TRUNCATE + INSERT hoặc dùng trigger</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 20: Tác hại lớn nhất của nhiều Index?",
+                    a: `<p><strong>Giảm hiệu năng ghi (INSERT/UPDATE/DELETE):</strong></p>
+                    <p class="mt-2">Mỗi thay đổi dữ liệu phải cập nhật tất cả index liên quan (B-Tree).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng có 5 index trên các cột khác nhau
+CREATE TABLE Log_HoatDong (
+    id INT PRIMARY KEY,
+    user_id INT,
+    action VARCHAR(50),
+    created_at TIMESTAMP,
+    INDEX idx_user (user_id),
+    INDEX idx_action (action),
+    INDEX idx_time (created_at),
+    INDEX idx_user_time (user_id, created_at)
+);
+
+-- Mỗi INSERT phải:
+-- 1. Thêm dòng vào bảng
+-- 2. Cập nhật 4 B-Tree index (user, action, time, user_time)
+-- Chi phí ghi tăng 4-5 lần so với không có index!
+
+-- UPDATE user_id phải cập nhật cả idx_user và idx_user_time</code></pre>
+                    </div>
+                    <p class="mt-2"><strong>Cân bằng:</strong> Index cho cột đọc nhiều ghi ít. Tránh index cho bảng log ghi liên tục trừ khi thực sự cần query.</p>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 21: INOUT trong Stored Procedure?",
+                    a: `<p><strong>INOUT:</strong> Tham số vừa nhận giá trị đầu vào, vừa trả giá trị ra.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ: Hoán đổi giá trị</strong>
+                        <pre><code>DELIMITER //
+
+CREATE PROCEDURE HoanDoi(INOUT a INT, INOUT b INT)
+BEGIN
+    DECLARE temp INT;
+    SET temp = a;
+    SET a = b;
+    SET b = temp;
+END //
+
+DELIMITER ;
+
+-- Gọi:
+SET @x = 5, @y = 10;
+CALL HoanDoi(@x, @y);
+SELECT @x, @y;  -- Kết quả: 10, 5
+
+-- So sánh:
+-- IN: Chỉ đọc, không thay đổi được
+-- OUT: Không đọc được giá trị ban đầu, chỉ gán ra
+-- INOUT: Đọc được, thay đổi được</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 22: Lợi ích Stored Procedure?",
+                    a: `<p><strong>Các lợi ích chính:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Hiệu năng:</strong> Biên dịch sẵn, cache execution plan</li>
+                        <li><strong>Bảo mật:</strong> User thực thi SP mà không cần quyền trực tiếp trên bảng</li>
+                        <li><strong>Tái sử dụng:</strong> Logic tập trung, dễ bảo trì</li>
+                        <li><strong>Giảm network traffic:</strong> Gọi 1 lệnh thay vì gửi nhiều query</li>
+                        <li><strong>Atomicity:</strong> Gói nhiều thao tác thành một đơn vị</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Thay vì app gửi 3 query:
+-- 1. CHECK tồn kho
+-- 2. INSERT đơn hàng  
+-- 3. UPDATE tồn kho
+
+-- Dùng SP:
+CREATE PROCEDURE TaoDonHang(IN sp_id INT, IN so_luong INT)
+BEGIN
+    DECLARE ton_kho INT;
+    
+    START TRANSACTION;
+    
+    SELECT so_luong_ton INTO ton_kho FROM SanPham WHERE id = sp_id;
+    
+    IF ton_kho >= so_luong THEN
+        INSERT INTO DonHang (...) VALUES (...);
+        UPDATE SanPham SET so_luong_ton = ton_kho - so_luong WHERE id = sp_id;
+        COMMIT;
+    ELSE
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hết hàng';
+    END IF;
+END;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 23: OLD và NEW trong Trigger?",
+                    a: `<p><strong>Trong trigger:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>OLD:</strong> Giá trị TRƯỚC khi thay đổi (chỉ có trong UPDATE/DELETE)</li>
+                        <li><strong>NEW:</strong> Giá trị SAU khi thay đổi (chỉ có trong INSERT/UPDATE)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ: Audit log</strong>
+                        <pre><code>CREATE TABLE NhanVien_Audit (
+    id INT AUTO_INCREMENT,
+    nhan_vien_id INT,
+    hanh_dong VARCHAR(10),
+    luong_cu DECIMAL(10,2),
+    luong_moi DECIMAL(10,2),
+    ngay_thay_doi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+);
+
+CREATE TRIGGER trg_audit_luong
+AFTER UPDATE ON NhanVien
+FOR EACH ROW
+BEGIN
+    IF OLD.luong != NEW.luong THEN
+        INSERT INTO NhanVien_Audit 
+        (nhan_vien_id, hanh_dong, luong_cu, luong_moi)
+        VALUES 
+        (NEW.id, 'UPDATE', OLD.luong, NEW.luong);
+    END IF;
+END;
+
+-- OLD.id = NEW.id (trừ khi update khóa chính)
+-- OLD.luong = 10000000, NEW.luong = 15000000</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 24: BEFORE INSERT thường dùng làm gì?",
+                    a: `<p><strong>Validate và chuẩn hóa dữ liệu trước khi lưu.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- 1. Chuẩn hóa email về chữ thường
+CREATE TRIGGER trg_normalize_email
+BEFORE INSERT ON NguoiDung
+FOR EACH ROW
+BEGIN
+    SET NEW.email = LOWER(NEW.email);
+    -- NEW.email = 'ABC@GMAIL.COM' → 'abc@gmail.com'
+END;
+
+-- 2. Validate tuổi
+CREATE TRIGGER trg_check_tuoi
+BEFORE INSERT ON NhanVien
+FOR EACH ROW
+BEGIN
+    IF NEW.tuoi < 18 THEN
+        SIGNAL SQLSTATE '45000' 
+        SET MESSAGE_TEXT = 'Nhân viên phải đủ 18 tuổi';
+    END IF;
+END;
+
+-- 3. Tự động tạo slug
+CREATE TRIGGER trg_create_slug
+BEFORE INSERT ON SanPham
+FOR EACH ROW
+BEGIN
+    SET NEW.slug = LOWER(REPLACE(NEW.ten, ' ', '-'));
+END;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 25: Khác nhau giữa Trigger và Stored Procedure?",
+                    a: `<p><strong>So sánh:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Đặc điểm</th>
+                            <th class="border p-2">Trigger</th>
+                            <th class="border p-2">Stored Procedure</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Kích hoạt</td>
+                            <td class="border p-2">Tự động (INSERT/UPDATE/DELETE)</td>
+                            <td class="border p-2">Gọi thủ công (CALL)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Tham số</td>
+                            <td class="border p-2">Không có</td>
+                            <td class="border p-2">Có (IN, OUT, INOUT)</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Trả về</td>
+                            <td class="border p-2">Không trả về kết quả</td>
+                            <td class="border p-2">Có thể trả về result set</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Transaction</td>
+                            <td class="border p-2">Cùng transaction với câu lệnh gọi</td>
+                            <td class="border p-2">Có thể tự quản lý</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <pre><code>-- Trigger: Tự chạy khi insert
+CREATE TRIGGER auto_timestamp BEFORE INSERT...
+-- Không cần gọi, không có CALL
+
+-- Procedure: Phải gọi explicit
+CALL CapNhatTonKho(123, 5);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 26: Atomicity nghĩa là gì?",
+                    a: `<p><strong>Atomicity (Tính nguyên tử):</strong> Các thao tác trong transaction hoặc tất cả thành công, hoặc tất cả thất bại (rollback).</p>
+                    <p class="mt-2">Không có trạng thái "nửa vời".</p>
+                    <div class="example-box">
+                        <strong>Ví dụ: Chuyển tiền</strong>
+                        <pre><code>START TRANSACTION;
+
+-- Bước 1: Trừ tiền A (thành công)
+UPDATE TaiKhoan SET so_du = so_du - 1000000 WHERE id = 'A';
+
+-- Bước 2: Cộng tiền B (lỗi - tài khoản B bị khóa)
+UPDATE TaiKhoan SET so_du = so_du + 1000000 WHERE id = 'B';
+-- Error: Account locked
+
+-- Nếu không có Atomicity: A mất tiền, B không nhận được
+-- Với Atomicity:
+ROLLBACK;  -- Hoàn tác cả bước 1 và 2
+-- A và B đều giữ nguyên số dư ban đầu
+
+-- Chỉ COMMIT khi cả 2 thành công:
+START TRANSACTION;
+UPDATE ... A ...;  -- OK
+UPDATE ... B ...;  -- OK
+COMMIT;  -- Giờ mới lưu vĩnh viễn</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 27: ROLLBACK có tác dụng gì?",
+                    a: `<p><strong>Hoàn tác (undo) tất cả thay đổi trong transaction chưa COMMIT.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>START TRANSACTION;
+
+INSERT INTO DonHang (ma, tong_tien) VALUES ('DH001', 1000000);
+-- Dòng mới xuất hiện nhưng chỉ trong session này (dirty read có thể nhìn thấy)
+
+SAVEPOINT truoc_khi_cap_nhat_ton_kho;
+
+UPDATE SanPham SET ton_kho = ton_kho - 10 WHERE id = 1;
+-- Giả sử phát hiện lỗi logic...
+
+ROLLBACK TO SAVEPOINT truoc_khi_cap_nhat_ton_kho;
+-- Chỉ hoàn tác UPDATE, giữ lại INSERT DonHang
+
+-- Hoặc hoàn tác toàn bộ:
+ROLLBACK;
+-- DonHang 'DH001' biến mất như chưa từng tồn tại
+
+-- Lưu ý:
+-- - ROLLBACK chỉ hoạt động trong transaction
+-- - DDL (CREATE, DROP, ALTER) tự động COMMIT, không rollback được
+-- - Sau COMMIT, ROLLBACK không có tác dụng</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 28: AUTOCOMMIT mặc định?",
+                    a: `<p><strong>ON (Bật) trong MySQL.</strong> Mỗi câu lệnh SQL là một transaction riêng, tự động COMMIT.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Mặc định AUTOCOMMIT = 1
+SHOW VARIABLES LIKE 'autocommit';  -- ON
+
+-- Mỗi lệnh tự thành transaction
+INSERT INTO Log (msg) VALUES ('Test');  -- Tự động COMMIT ngay
+
+-- Tắt để làm transaction thủ công:
+SET autocommit = 0;
+
+START TRANSACTION;  -- Hoặc BEGIN
+INSERT ...;
+INSERT ...;
+COMMIT;  -- Hoặc ROLLBACK
+
+-- Bật lại:
+SET autocommit = 1;</code></pre>
+                    </div>
+                    <p><strong>Best Practice:</strong> Giữ AUTOCOMMIT=ON, chỉ tắt khi cần transaction rõ ràng.</p>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 29: Mất điện trước COMMIT thì sao?",
+                    a: `<p><strong>Undo log đảm bảo rollback khi restart.</strong></p>
+                    <p class="mt-2">InnoDB sử dụng Double Write Buffer và Redo/Undo log để phục hồi.</p>
+                    <div class="example-box">
+                        <strong>Quá trình phục hồi:</strong>
+                        <pre><code>-- Scenario:
+START TRANSACTION;
+UPDATE TaiKhoan SET so_du = so_du - 1000 WHERE id = 1;  -- Ghi vào buffer pool
+-- *** MẤT ĐIỆN ***
+
+-- Khi MySQL khởi động lại:
+-- 1. Crash Recovery tự động chạy
+-- 2. Kiểm tra Redo Log: Có ghi nhận thay đổi nhưng chưa COMMIT
+-- 3. Sử dụng Undo Log để rollback về trạng thái trước transaction
+-- 4. Kết quả: Số dư tài khoản không đổi (như chưa từng UPDATE)
+
+-- Nếu đã COMMIT trước khi mất điện:
+-- Redo Log đảm bảo thay đổi được áp dụng lại (durability)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 2 – Câu 30: Vì sao ngân hàng bắt buộc dùng Transaction?",
+                    a: `<p><strong>ACID là yêu cầu sống còn trong ngân hàng:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Atomicity:</strong> Chuyển tiền hoặc thành công cả hai bên, hoặc thất bại (không mất tiền)</li>
+                        <li><strong>Consistency:</strong> Tổng tiền trong hệ thống không đổi sau giao dịch</li>
+                        <li><strong>Isolation:</strong> Giao dịch đồng thời không ảnh hưởng lẫn nhau (không đọc dữ liệu 'bẩn')</li>
+                        <li><strong>Durability:</strong> Sau COMMIT, dữ liệu không mất dù hệ thống crash</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ: Chuyển 100 triệu</strong>
+                        <pre><code>START TRANSACTION;
+
+-- 1. Kiểm tra số dư (SELECT FOR UPDATE để khóa dòng)
+SELECT so_du FROM TaiKhoan WHERE so_tk = 'A' FOR UPDATE;
+
+-- 2. Trừ tiền A
+UPDATE TaiKhoan SET so_du = so_du - 100000000 WHERE so_tk = 'A';
+
+-- 3. Cộng tiền B  
+UPDATE TaiKhoan SET so_du = so_du + 100000000 WHERE so_tk = 'B';
+
+-- 4. Ghi log giao dịch
+INSERT INTO GiaoDich (tu, den, so_tien, thoi_gian) VALUES ('A', 'B', 100000000, NOW());
+
+COMMIT;
+
+-- Nếu lỗi bất kỳ bước: ROLLBACK, A và B không mất tiền
+-- Nếu commit thành công: Ghi durable, không mất dữ liệu</code></pre>
+                    </div>`
+                }
+            ],
+            advanced: [
+                {
+                    q: "PHẦN 3 – Câu 1: Truy vấn email bị trùng?",
+                    a: `<p><strong>Sử dụng GROUP BY với HAVING:</strong></p>
+                    <div class="example-box">
+                        <strong>Cách 1: Chỉ lấy email trùng</strong>
+                        <pre><code>SELECT email, COUNT(*) as so_lan
+FROM NguoiDung
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+-- Kết quả:
+-- | email            | so_lan |
+-- | test@gmail.com   | 3      |
+-- | hello@yahoo.com  | 2      |</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Cách 2: Lấy chi tiết các dòng trùng</strong>
+                        <pre><code>-- Dùng JOIN với kết quả trên
+SELECT n1.*
+FROM NguoiDung n1
+JOIN (
+    SELECT email
+    FROM NguoiDung
+    GROUP BY email
+    HAVING COUNT(*) > 1
+) n2 ON n1.email = n2.email
+ORDER BY n1.email, n1.id;
+
+-- Hoặc dùng Window Function (MySQL 8.0+)
+SELECT *
+FROM (
+    SELECT *, 
+           COUNT(*) OVER (PARTITION BY email) as cnt
+    FROM NguoiDung
+) t
+WHERE cnt > 1;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 2: Xóa bản ghi trùng chỉ giữ ID lớn nhất?",
+                    a: `<p><strong>Sử dụng Self-Join DELETE:</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Giữ lại bản ghi có ID lớn nhất cho mỗi email
+DELETE n1 FROM NguoiDung n1
+JOIN NguoiDung n2 
+    ON n1.email = n2.email 
+    AND n1.id < n2.id;
+
+-- Giải thích: Xóa n1 khi có n2 cùng email mà ID lớn hơn
+-- Chỉ giữ lại bản ghi không có ai cùng email mà ID lớn hơn (tức là ID max)
+
+-- Cách khác (DELETE với subquery):
+DELETE FROM NguoiDung
+WHERE id NOT IN (
+    SELECT * FROM (
+        SELECT MAX(id) 
+        FROM NguoiDung 
+        GROUP BY email
+    ) AS tmp
+);
+-- Cần subquery lồng vì MySQL không cho DELETE trực tiếp từ bảng đang đọc</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 3: Tìm số điện thoại dù khác định dạng?",
+                    a: `<p><strong>Chuẩn hóa bằng REPLACE trước khi so sánh.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Các định dạng: 090-123-4567, 090.123.4567, 090 123 4567, (090)1234567
+-- Chuẩn hóa về: 0901234567
+
+-- Cách 1: So sánh lỏng
+SELECT * FROM KhachHang
+WHERE REPLACE(REPLACE(REPLACE(REPLACE(so_dien_thoai, '-', ''), '.', ''), ' ', ''), '(', ''), ')', '') 
+      = '0901234567';
+
+-- Cách 2: Lưu thêm cột chuẩn hóa (tối ưu hơn)
+ALTER TABLE KhachHang ADD COLUMN sdt_chuan VARCHAR(20);
+UPDATE KhachHang SET sdt_chuan = REGEXP_REPLACE(so_dien_thoai, '[^0-9]', '');
+
+-- Cách 3: Dùng REGEXP tìm mẫu
+SELECT * FROM KhachHang 
+WHERE so_dien_thoai REGEXP '090[-.]?123[-.]?4567';</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 4: Báo cáo doanh thu theo tháng 2024?",
+                    a: `<p><strong>Sử dụng DATE_FORMAT hoặc EXTRACT:</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Báo cáo theo tháng
+SELECT 
+    DATE_FORMAT(created_at, '%Y-%m') as thang,
+    COUNT(*) as so_don,
+    SUM(tong_tien) as doanh_thu,
+    AVG(tong_tien) as gia_tri_tb,
+    MIN(tong_tien) as don_nho_nhat,
+    MAX(tong_tien) as don_lon_nhat
+FROM DonHang
+WHERE created_at >= '2024-01-01' AND created_at < '2025-01-01'
+GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+ORDER BY thang;
+
+-- Hoặc dùng EXTRACT:
+SELECT 
+    EXTRACT(YEAR_MONTH FROM created_at) as thang,
+    SUM(tong_tien) as doanh_thu
+FROM DonHang
+WHERE YEAR(created_at) = 2024
+GROUP BY EXTRACT(YEAR_MONTH FROM created_at);
+
+-- Điền đầy đủ 12 tháng (dùng CTE):
+WITH RECURSIVE Thang AS (
+    SELECT 1 as thang
+    UNION ALL
+    SELECT thang + 1 FROM Thang WHERE thang < 12
+)
+SELECT 
+    T.thang,
+    COALESCE(SUM(DH.tong_tien), 0) as doanh_thu
+FROM Thang T
+LEFT JOIN DonHang DH ON MONTH(DH.created_at) = T.thang AND YEAR(DH.created_at) = 2024
+GROUP BY T.thang;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 5: Top 3 lương theo phòng ban?",
+                    a: `<p><strong>Sử dụng Window Function ROW_NUMBER():</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- MySQL 8.0+
+WITH XepHang AS (
+    SELECT 
+        ten,
+        phong_ban,
+        luong,
+        ROW_NUMBER() OVER (
+            PARTITION BY phong_ban 
+            ORDER BY luong DESC
+        ) as xep_hang
+    FROM NhanVien
+)
+SELECT *
+FROM XepHang
+WHERE xep_hang <= 3;
+
+-- Hoặc dùng correlated subquery (MySQL cũ):
+SELECT n1.ten, n1.phong_ban, n1.luong
+FROM NhanVien n1
+WHERE (
+    SELECT COUNT(*) 
+    FROM NhanVien n2 
+    WHERE n2.phong_ban = n1.phong_ban AND n2.luong > n1.luong
+) < 3;
+
+-- Nếu muốn lấy cả đồng hạng (RANK thay vì ROW_NUMBER):
+DENSE_RANK() OVER (PARTITION BY phong_ban ORDER BY luong DESC)</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 6: Vì sao tránh lạm dụng Composite PK?",
+                    a: `<p><strong>Nhược điểm của Composite PK:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Khó tham chiếu: FK phải chứa tất cả cột trong PK</li>
+                        <li>Khó mở rộng: Thêm cột vào PK ảnh hưởng tất cả FK</li>
+                        <li>Index lớn: PK là clustered index, nhiều cột = index lớn</li>
+                        <li>JOIN phức tạp: ON phải so sánh nhiều cột</li>
+                        <li>ORM khó xử lý</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Composite PK phức tạp
+CREATE TABLE DonHangChiTiet (
+    nam INT,
+    thang INT,
+    so_serial VARCHAR(20),
+    -- PK gồm 3 cột
+    PRIMARY KEY (nam, thang, so_serial)
+);
+
+-- Bảng khác muốn tham chiếu:
+CREATE TABLE GiaoHang (
+    -- Phải có cả 3 cột làm FK
+    nam INT,
+    thang INT, 
+    so_serial VARCHAR(20),
+    FOREIGN KEY (nam, thang, so_serial) REFERENCES ...
+);
+
+-- ✅ Dùng Surrogate Key thay thế
+CREATE TABLE DonHangChiTiet (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,  -- Đơn giản
+    nam INT,
+    thang INT,
+    so_serial VARCHAR(20),
+    UNIQUE KEY (nam, thang, so_serial)  -- Vẫn đảm bảo duy nhất
+);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 7: Vì sao hạn chế ON DELETE CASCADE?",
+                    a: `<p><strong>Rủi ro của CASCADE:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Xóa dữ liệu ngoài ý muốn:</strong> Xóa 1 dòng cha → Tự động xóa hàng loạt con</li>
+                        <li><strong>Không có cảnh báo:</strong> Không báo có bao nhiêu dòng bị xóa</li>
+                        <li><strong>Khó debug:</strong> Không biết tại sao dữ liệu biến mất</li>
+                        <li><strong>Hiệu năng:</strong> Xóa cascade nhiều cấp rất chậm và khóa nhiều bảng</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ thảm họa:</strong>
+                        <pre><code>-- Xóa 1 khách hàng test → Mất 1000 đơn hàng, 5000 chi tiết, 100 hóa đơn...
+-- Không có cảnh báo, không thể undo nếu đã COMMIT
+
+-- ✅ Thay thế bằng RESTRICT + kiểm tra thủ công
+ALTER TABLE DonHang ADD CONSTRAINT fk_kh 
+FOREIGN KEY (khach_hang_id) REFERENCES KhachHang(id) 
+ON DELETE RESTRICT;
+
+-- Muốn xóa khách phải:
+-- 1. Kiểm tra số đơn hàng trước
+SELECT COUNT(*) FROM DonHang WHERE khach_hang_id = 1;
+
+-- 2. Xử lý đơn hàng (chuyển sang khách khác, archive, hoặc xóa có chủ đích)
+-- 3. Sau đó mới xóa khách</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 8: Denormalization là gì?",
+                    a: `<p><strong>Chấp nhận dư thừa dữ liệu để tăng hiệu năng đọc.</strong></p>
+                    <p class="mt-2">Ngược lại với Normalization (chuẩn hóa).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Normalized: Phải JOIN để lấy tên danh mục mỗi lần hiển thị sản phẩm
+SELECT sp.ten, dm.ten as danh_muc
+FROM SanPham sp
+JOIN DanhMuc dm ON sp.danh_muc_id = dm.id;
+
+-- ✅ Denormalized: Lưu sẵn tên danh mục trong bảng sản phẩm
+ALTER TABLE SanPham ADD COLUMN ten_danh_muc VARCHAR(100);
+-- Cập nhật bằng trigger khi đổi tên danh mục
+-- Truy vấn nhanh hơn: SELECT ten, ten_danh_muc FROM SanPham
+
+-- Các trường hợp phổ biến:
+-- 1. Lưu tổng số đơn hàng trong bảng KhachHang (thay vì COUNT mỗi lần)
+-- 2. Lưu đường dẫn đầy đủ (category/subcategory/product) thay vì recursive query
+-- 3. Lưu dữ liệu history snapshot (giá sản phẩm tại thời điểm mua)</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Trade-off:</strong> Tăng tốc độ đọc nhưng giảm tốc độ ghi, tốn disk, phức tạp logic cập nhật.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 9: Vì sao x = NULL luôn sai?",
+                    a: `<p><strong>NULL đại diện cho 'unknown' (không xác định).</strong></p>
+                    <p class="mt-2">Bất kỳ phép so sánh nào với NULL đều trả về UNKNOWN, không phải TRUE/FALSE.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>SELECT NULL = NULL;   -- NULL (unknown)
+SELECT NULL <> NULL;  -- NULL (unknown)
+SELECT 1 = NULL;      -- NULL
+SELECT 1 <> NULL;     -- NULL
+
+-- Trong mệnh đề WHERE, chỉ TRUE được giữ lại, UNKNOWN bị loại
+SELECT * FROM Bang WHERE cot = NULL;  -- Không trả về dòng nào!
+SELECT * FROM Bang WHERE cot <> NULL; -- Cũng không trả về dòng nào!
+
+-- Giải pháp:
+SELECT * FROM Bang WHERE cot IS NULL;
+SELECT * FROM Bang WHERE cot IS NOT NULL;
+
+-- COALESCE để thay thế NULL:
+SELECT * FROM Bang WHERE COALESCE(cot, 0) = 0;  -- Xử lý NULL như 0</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 10: ORDER BY VARCHAR gây vấn đề gì?",
+                    a: `<p><strong>Sắp xếp theo thứ tự từ điển (lexicographic), không phải thứ tự số.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Sắp xếp VARCHAR chứa số
+SELECT * FROM (SELECT '1' as num UNION SELECT '2' UNION SELECT '10' UNION SELECT '20') t
+ORDER BY num;
+-- Kết quả: '1', '10', '2', '20' (Sai về mặt số học!)
+
+-- Sắp xếp đúng bằng CAST:
+ORDER BY CAST(num AS UNSIGNED);  -- Hoặc DECIMAL
+-- Kết quả: '1', '2', '10', '20'
+
+-- Hoặc dùng zero-padding khi lưu:
+-- Lưu '01', '02', '10', '20' thay vì '1', '2', '10'</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 11: Vì sao alias không dùng trong WHERE?",
+                    a: `<p><strong>Thứ tự thực thi:</strong> WHERE chạy TRƯỚC SELECT (nơi alias được định nghĩa).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Lỗi: WHERE chạy trước khi alias 'luong_tb' được tạo
+SELECT 
+    phong_ban,
+    AVG(luong) as luong_tb
+FROM NhanVien
+WHERE luong_tb > 10000000  -- ERROR: Unknown column 'luong_tb'
+GROUP BY phong_ban;
+
+-- ✅ Dùng HAVING (chạy sau GROUP BY và SELECT):
+SELECT 
+    phong_ban,
+    AVG(luong) as luong_tb
+FROM NhanVien
+GROUP BY phong_ban
+HAVING AVG(luong) > 10000000;  -- Hoặc HAVING luong_tb > 10000000
+
+-- ✅ Hoặc subquery:
+SELECT * FROM (
+    SELECT 
+        phong_ban,
+        AVG(luong) as luong_tb
+    FROM NhanVien
+    GROUP BY phong_ban
+) AS t
+WHERE luong_tb > 10000000;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 12: Worst case INNER JOIN?",
+                    a: `<p><strong>Cartesian Product (Cross Join):</strong> Không có điều kiện kết nối (hoặc điều kiện sai).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng A: 10,000 dòng
+-- Bảng B: 10,000 dòng
+
+-- ❌ Quên ON:
+SELECT * FROM A INNER JOIN B;
+-- Hoặc: SELECT * FROM A, B;
+-- Kết quả: 100,000,000 dòng!
+
+-- ❌ Điều kiện không chặt:
+SELECT * FROM A JOIN B ON A.x = B.y WHERE 1=1;
+-- Nếu x và y không phân biệt cao, kết quả vẫn rất lớn
+
+-- Kiểm tra bằng EXPLAIN:
+EXPLAIN SELECT ...;
+-- Xem số dòng ước tính trong cột 'rows'</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 13: Vì sao correlated subquery chậm?",
+                    a: `<p><strong>Thực thi lặp lại cho mỗi dòng của bảng ngoài (O(N×M)).</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ và tối ưu:</strong>
+                        <pre><code>-- ❌ Correlated (chậm với N lớn)
+SELECT * FROM NhanVien nv
+WHERE luong > (SELECT AVG(luong) FROM NhanVien WHERE phong_ban = nv.phong_ban);
+-- Chạy N lần subquery
+
+-- ✅ Tối ưu bằng JOIN:
+SELECT nv.*
+FROM NhanVien nv
+JOIN (
+    SELECT phong_ban, AVG(luong) as avg_luong
+    FROM NhanVien
+    GROUP BY phong_ban
+) avg_table ON nv.phong_ban = avg_table.phong_ban
+WHERE nv.luong > avg_table.avg_luong;
+-- Subquery chạy 1 lần duy nhất
+
+-- ✅ Hoặc Window Function (nhanh nhất):
+SELECT *
+FROM (
+    SELECT *, AVG(luong) OVER (PARTITION BY phong_ban) as avg_luong
+    FROM NhanVien
+) t
+WHERE luong > avg_luong;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 14: EXISTS tốt hơn IN với big data?",
+                    a: `<p><strong>EXISTS dừng ngay khi tìm thấy (short-circuit), IN phải materialize toàn bộ danh sách.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Bảng lớn: DonHang có 100 triệu dòng
+
+-- ❌ IN: Tạo danh sách 100 triệu ID, so sánh toàn bộ
+SELECT * FROM KhachHang 
+WHERE id IN (SELECT khach_hang_id FROM DonHang WHERE nam = 2024);
+
+-- ✅ EXISTS: Tìm thấy 1 dòng là dừng
+SELECT * FROM KhachHang k
+WHERE EXISTS (
+    SELECT 1 FROM DonHang d 
+    WHERE d.khach_hang_id = k.id AND d.nam = 2024
+    LIMIT 1  -- Gợi ý dừng sớm
+);
+
+-- Với NOT: NOT EXISTS an toàn hơn NOT IN với NULL
+-- NOT IN (1, 2, NULL) → Luôn trả về rỗng (logic 3-value)
+-- NOT EXISTS → Hoạt động đúng</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 15: View có GROUP BY không update được?",
+                    a: `<p><strong>View không updatable khi:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Có GROUP BY, DISTINCT, UNION</li>
+                        <li>Có hàm tổng hợp (SUM, COUNT, AVG...)</li>
+                        <li>Có subquery trong SELECT</li>
+                        <li>Có JOIN (trừ một số trường hợp)</li>
+                        <li>Không chứa tất cả cột NOT NULL của bảng gốc</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE VIEW TongHopDonHang AS
+SELECT 
+    khach_hang_id,
+    COUNT(*) as so_don,
+    SUM(tong_tien) as tong_chi_tieu
+FROM DonHang
+GROUP BY khach_hang_id;
+
+-- ❌ Không thể:
+INSERT INTO TongHopDonHang VALUES (1, 5, 1000000);
+UPDATE TongHopDonHang SET so_don = 10 WHERE khach_hang_id = 1;
+-- Error: The target table is not updatable
+
+-- Giải pháp: Dùng INSTEAD OF trigger (trong MariaDB) hoặc thao tác trực tiếp bảng gốc</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 16: Dùng hàm trên cột index gây gì?",
+                    a: `<p><strong>Index bị vô hiệu hóa (Index cannot be used).</strong></p>
+                    <p class="mt-2">MySQL phải tính hàm cho từng dòng (function-based index chỉ có từ MySQL 8.0.13+).</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Giả sử có INDEX idx_ngay(created_at)
+
+-- ❌ Không dùng được index:
+SELECT * FROM DonHang WHERE YEAR(created_at) = 2024;
+-- Phải chạy function YEAR() trên từng dòng
+
+-- ✅ Dùng range search thay thế:
+SELECT * FROM DonHang 
+WHERE created_at >= '2024-01-01' AND created_at < '2025-01-01';
+-- Sử dụng index hiệu quả
+
+-- ❌ Khác:
+SELECT * FROM NguoiDung WHERE LOWER(email) = 'test@gmail.com';
+
+-- ✅ Cách 1: Lưu sẵn dạng chuẩn hóa
+-- ✅ Cách 2: MySQL 8.0.13+: Tạo functional index
+CREATE INDEX idx_email_lower ON NguoiDung((LOWER(email)));</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 17: Xử lý lỗi trong Stored Procedure?",
+                    a: `<p><strong>Sử dụng DECLARE HANDLER và ROLLBACK.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>DELIMITER //
+
+CREATE PROCEDURE ChuyenTien(
+    IN tu_tk VARCHAR(20),
+    IN den_tk VARCHAR(20),
+    IN so_tien DECIMAL(15,2)
+)
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;  -- Truyền lỗi lên cho caller
+    END;
+    
+    START TRANSACTION;
+    
+    -- Kiểm tra số dư
+    IF (SELECT so_du FROM TaiKhoan WHERE so_tk = tu_tk) < so_tien THEN
+        SIGNAL SQLSTATE '45000' 
+        SET MESSAGE_TEXT = 'Số dư không đủ';
+    END IF;
+    
+    UPDATE TaiKhoan SET so_du = so_du - so_tien WHERE so_tk = tu_tk;
+    UPDATE TaiKhoan SET so_du = so_du + so_tien WHERE so_tk = den_tk;
+    
+    INSERT INTO LichSuGiaoDich VALUES (...);
+    
+    COMMIT;
+END //
+
+DELIMITER ;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 18: Stored Procedure chống SQL Injection thế nào?",
+                    a: `<p><strong>Sử dụng parameterized query (prepared statement) trong SP.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- ❌ Dễ bị injection nếu nối chuỗi:
+SET @sql = CONCAT('SELECT * FROM NguoiDung WHERE ten = ''', p_ten, '''');
+PREPARE stmt FROM @sql;  -- p_ten = "'; DROP TABLE NguoiDung; --"
+
+-- ✅ An toàn - Dùng tham số:
+CREATE PROCEDURE TimNguoiDung(IN p_ten VARCHAR(100))
+BEGIN
+    -- Tham số được xử lý như giá trị, không phải SQL code
+    SELECT * FROM NguoiDung WHERE ten = p_ten;
+END;
+
+-- Hoặc dùng PREPARE đúng cách:
+SET @ten = p_ten;  -- Giá trị được escape tự động
+PREPARE stmt FROM 'SELECT * FROM NguoiDung WHERE ten = ?';
+EXECUTE stmt USING @ten;</code></pre>
+                    </div>
+                    <p><strong>Lưu ý:</strong> SP không tự động bảo vệ nếu bên trong vẫn nối chuỗi SQL!</p>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 19: Khác biệt biến local và session?",
+                    a: `<p><strong>Trong MySQL:</strong></p>
+                    <table class="w-full mt-2 border-collapse border border-gray-300">
+                        <tr class="bg-gray-200">
+                            <th class="border p-2">Loại</th>
+                            <th class="border p-2">Ký hiệu</th>
+                            <th class="border p-2">Phạm vi</th>
+                            <th class="border p-2">Vòng đời</th>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">User Variable</td>
+                            <td class="border p-2">@var</td>
+                            <td class="border p-2">Session</td>
+                            <td class="border p-2">Cho đến khi disconnect</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">Local Variable</td>
+                            <td class="border p-2">var</td>
+                            <td class="border p-2">BEGIN...END block</td>
+                            <td class="border p-2">Trong stored program</td>
+                        </tr>
+                        <tr>
+                            <td class="border p-2">System Variable</td>
+                            <td class="border p-2">@@var</td>
+                            <td class="border p-2">Global/Session</td>
+                            <td class="border p-2">Tùy cấu hình</td>
+                        </tr>
+                    </table>
+                    <div class="example-box">
+                        <pre><code>SET @session_var = 10;  -- Tồn tại cả session
+
+DELIMITER //
+CREATE PROCEDURE test()
+BEGIN
+    DECLARE local_var INT DEFAULT 5;  -- Chỉ trong procedure
+    SET @session_var = @session_var + local_var;
+    -- local_var mất khi kết thúc procedure
+END //
+DELIMITER ;
+
+CALL test();
+SELECT @session_var;  -- 15, vẫn còn</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 20: Trigger update chính nó thì sao?",
+                    a: `<p><strong>Gây lặp vô hạn (Infinite Loop) → Stack overflow → Error.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ lỗi:</strong>
+                        <pre><code>CREATE TRIGGER bad_trigger
+AFTER UPDATE ON NhanVien
+FOR EACH ROW
+BEGIN
+    -- Update lại chính bảng → Kích hoạt trigger → Lặp lại
+    UPDATE NhanVien SET updated_at = NOW() WHERE id = NEW.id;
+END;
+
+-- Khi chạy: UPDATE NhanVien SET ten = 'A' WHERE id = 1;
+-- Lặp vô hạn cho đến khi lỗi: Thread stack overrun</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Giải pháp:</strong>
+                        <pre><code>-- 1. Dùng BEFORE thay vì AFTER để sửa NEW trước khi lưu
+CREATE TRIGGER good_trigger
+BEFORE UPDATE ON NhanVien
+FOR EACH ROW
+BEGIN
+    SET NEW.updated_at = NOW();  -- Không cần UPDATE lại
+END;
+
+-- 2. Nếu buộc phải UPDATE sau, dùng flag kiểm soát
+DECLARE CONTINUE HANDLER FOR SQLSTATE 'HY000'
+BEGIN
+    -- Xử lý lỗi
+END;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 21: Can thiệp dữ liệu trong BEFORE INSERT?",
+                    a: `<p><strong>Sửa đổi giá trị qua NEW.col trước khi lưu vào bảng.</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>CREATE TRIGGER trg_validate_before_insert
+BEFORE INSERT ON SanPham
+FOR EACH ROW
+BEGIN
+    -- 1. Chuẩn hóa dữ liệu
+    SET NEW.ten = TRIM(NEW.ten);
+    SET NEW.slug = LOWER(REPLACE(NEW.ten, ' ', '-'));
+    
+    -- 2. Gán giá trị mặc định nếu NULL
+    IF NEW.so_luong IS NULL THEN
+        SET NEW.so_luong = 0;
+    END IF;
+    
+    -- 3. Validate
+    IF NEW.gia < 0 THEN
+        SIGNAL SQLSTATE '45000' 
+        SET MESSAGE_TEXT = 'Giá không được âm';
+    END IF;
+    
+    -- 4. Gán audit field
+    SET NEW.created_at = NOW();
+    SET NEW.created_by = CURRENT_USER();
+END;</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 22: Trigger có nhận tham số không?",
+                    a: `<p><strong>Không.</strong> Trigger tự động kích hoạt, không có cơ chế truyền tham số như procedure.</p>
+                    <p class="mt-2"><strong>Giải pháp thay thế:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li>Dùng bảng cấu hình hoặc session variables</li>
+                        <li>Dùng procedure thay vì trigger nếu cần linh hoạt</li>
+                    </ul>
+                    <div class="example-box">
+                        <pre><code>-- ❌ Không thể:
+CREATE TRIGGER my_trigger(param1 INT)  -- Syntax error!
+
+-- ✅ Giải pháp 1: Session variable
+SET @trigger_config = 'some_value';
+
+CREATE TRIGGER trg_use_config
+BEFORE INSERT ON Bang
+FOR EACH ROW
+BEGIN
+    IF @trigger_config = 'validate_strict' THEN
+        -- Logic validate
+    END IF;
+END;
+
+-- ✅ Giải pháp 2: Bảng cấu hình
+CREATE TABLE TriggerConfig (rule_name VARCHAR(50), rule_value VARCHAR(255));
+-- Trong trigger: SELECT rule_value INTO @val FROM TriggerConfig...</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 23: Atomicity được đảm bảo bằng log nào?",
+                    a: `<p><strong>Undo Log (Rollback Segment).</strong></p>
+                    <p class="mt-2">Lưu trữ dữ liệu cũ trước khi thay đổi, cho phép rollback khi transaction fail hoặc ROLLBACK.</p>
+                    <div class="example-box">
+                        <strong>Cơ chế:</strong>
+                        <pre><code>START TRANSACTION;
+UPDATE TaiKhoan SET so_du = so_du - 1000 WHERE id = 1;
+-- 1. Ghi Undo Log: Lưu giá trị cũ (so_du = 5000)
+-- 2. Ghi Redo Log: Lưu giá trị mới (so_du = 4000) 
+-- 3. Cập nhật Buffer Pool (chưa ghi disk)
+-- 4. Nếu ROLLBACK: Đọc Undo Log, restore giá trị cũ
+-- 5. Nếu COMMIT: Ghi Redo Log xuống disk (durability)
+
+-- Undo Log cũng dùng cho:
+-- - MVCC (Multi-Version Concurrency Control): Đọc snapshot cũ
+-- - Crash recovery: Rollback transaction chưa commit</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 24: Vì sao TRUNCATE không kích hoạt trigger?",
+                    a: `<p><strong>TRUNCATE là DDL (Data Definition Language), không phải DML.</strong></p>
+                    <p class="mt-2">Nó xóa và tạo lại bảng ở mức vật lý, không xóa từng dòng.</p>
+                    <div class="example-box">
+                        <strong>So sánh:</strong>
+                        <pre><code>-- DELETE (DML): Xóa từng dòng, ghi log chi tiết, kích hoạt trigger
+DELETE FROM Bang;  -- Chậm, có thể ROLLBACK, trigger chạy
+
+-- TRUNCATE (DDL): Xóa toàn bộ file data, tạo lại
+TRUNCATE TABLE Bang;  -- Cực nhanh, không log từng dòng, không trigger
+-- Không thể ROLLBACK trong transaction (tự động COMMIT)
+-- Reset AUTO_INCREMENT về 1
+
+-- DROP (DDL): Xóa cả bảng
+DROP TABLE Bang;</code></pre>
+                    </div>
+                    <div class="warning-box">
+                        <strong>Lưu ý:</strong> TRUNCATE không thể dùng với bảng có FK tham chiếu đến.
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 25: Vì sao không dùng TEXT làm PK?",
+                    a: `<p><strong>Nhiều lý do:</strong></p>
+                    <ul class="list-disc ml-5 mt-2 space-y-1">
+                        <li><strong>Kích thước:</strong> PK được lưu trong mọi secondary index (InnoDB). TEXT 64KB → Index khổng lồ</li>
+                        <li><strong>Hiệu năng:</strong> So sánh chuỗi dài chậm hơn số nguyên</li>
+                        <li><strong>Phân trang:</strong> Primary key là clustered index, TEXT làm tăng phân mảnh</li>
+                        <li><strong>Giới hạn:</strong> Index prefix chỉ 3072 bytes (InnoDB)</li>
+                    </ul>
+                    <div class="example-box">
+                        <strong>Giải pháp:</strong>
+                        <pre><code>-- ❌ Sai:
+CREATE TABLE BaiViet (
+    noi_dung TEXT PRIMARY KEY,  -- Không thể!
+    ...
+);
+
+-- ✅ Đúng:
+CREATE TABLE BaiViet (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,  -- Surrogate key
+    noi_dung TEXT,
+    slug VARCHAR(255) UNIQUE,  -- Nếu cần tìm theo đường dẫn
+    FULLTEXT INDEX idx_content (noi_dung)  -- Index nội dung nếu cần search
+);</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 26: CASE WHEN nhiều điều kiện đúng?",
+                    a: `<p><strong>Lấy điều kiện đầu tiên đúng (short-circuit evaluation).</strong></p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>SELECT 
+    diem,
+    CASE 
+        WHEN diem >= 9 THEN 'Xuất sắc'      -- Kiểm tra trước
+        WHEN diem >= 8 THEN 'Giỏi'          -- Bỏ qua nếu điều trên đúng
+        WHEN diem >= 6.5 THEN 'Khá'
+        WHEN diem >= 5 THEN 'Trung bình'
+        ELSE 'Yếu'
+    END as xep_loai
+FROM KetQua;
+
+-- Với diem = 9.5: Chỉ trả về 'Xuất sắc', không kiểm tra các WHEN sau
+-- Thứ tự quan trọng! Đảo ngược sẽ sai:
+-- WHEN diem >= 5 THEN 'TB'  -- 9.5 cũng thỏa mãn, trả về sai kết quả</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 27: SELECT * ảnh hưởng covering index thế nào?",
+                    a: `<p><strong>Covering Index bị vô hiệu hóa.</strong></p>
+                    <p class="mt-2">Covering index: Index chứa tất cả cột cần cho query, không cần đọc từ bảng chính.</p>
+                    <div class="example-box">
+                        <strong>Ví dụ:</strong>
+                        <pre><code>-- Tạo covering index
+CREATE INDEX idx_cover ON DonHang(khach_hang_id, trang_thai, tong_tien);
+
+-- ✅ Covering index hoạt động:
+SELECT khach_hang_id, trang_thai, tong_tien 
+FROM DonHang 
+WHERE khach_hang_id = 1;
+-- Chỉ đọc từ index tree, không đọc bảng
+
+-- ❌ SELECT * cần thêm các cột khác (ngay_dat, dia_chi_giao...)
+SELECT * FROM DonHang WHERE khach_hang_id = 1;
+-- Phải lookup vào bảng chính (bookmark lookup) → Chậm hơn</code></pre>
+                    </div>`
+                },
+                {
+                    q: "PHẦN 3 – Câu 28: Cài đặt quan hệ 1-1 trong MySQL?",
+                    a: `<p><strong>Hai cách phổ biến:</strong></p>
+                    <div class="example-box">
+                        <strong>Cách 1: Shared Primary Key (Phổ biến nhất)</strong>
+                        <pre><code>-- Bảng cha
+CREATE TABLE NguoiDung (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    ten VARCHAR(100),
+    email VARCHAR(255)
+);
+
+-- Bảng con (profile bổ sung)
+CREATE TABLE NguoiDung_ChiTiet (
+    nguoi_dung_id INT PRIMARY KEY,  -- Vừa là PK vừa là FK
+    dia_chi VARCHAR(255),
+    so_dien_thoai VARCHAR(20),
+    ngay_sinh DATE,
+    FOREIGN KEY (nguoi_dung_id) REFERENCES NguoiDung(id)
+);
+
+-- INSERT phải theo thứ tự:
+INSERT INTO NguoiDung (ten, email) VALUES ('A', 'a@b.com');  -- id = 1
+INSERT INTO NguoiDung_ChiTiet (nguoi_dung_id, ...) VALUES (1, ...);</code></pre>
+                    </div>
+                    <div class="example-box">
+                        <strong>Cách 2: Unique Foreign Key</strong>
+                        <pre><code>CREATE TABLE SanPham (
+    id INT PRIMARY KEY,
+    ten VARCHAR(100)
+);
+
+CREATE TABLE SanPham_ChiTiet (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    san_pham_id INT UNIQUE,  -- UNIQUE đảm bảo 1-1
+    mo_ta_dai TEXT,
+    thong_so JSON,
+    FOREIGN KEY (san_pham_id) REFERENCES SanPham(id)
+);</code></pre>
+                    </div>`
+                }
+            ]
+        };
+
+        function render(tab) {
+            const el = document.getElementById(tab);
+            el.innerHTML = '';
+            data[tab].forEach((item, i) => {
+                el.innerHTML += `
+    <div class="border rounded bg-white shadow-sm hover:shadow-md transition-shadow mb-4 overflow-hidden">
+      <button class="w-full text-left p-4 font-semibold bg-gradient-to-r from-blue-50 to-white hover:from-blue-100 flex justify-between items-center" onclick="toggleAnswer(this)">
+        <span class="flex-1 pr-4">${item.q}</span>
+        <svg class="w-5 h-5 transform transition-transform chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
+      <div class="p-4 border-t bg-gray-50 hidden text-sm leading-relaxed answer-content">
+        ${item.a}
+      </div>
+    </div>`;
+            });
+        }
+
+        function toggleAnswer(btn) {
+            const answer = btn.nextElementSibling;
+            const chevron = btn.querySelector('.chevron');
+            answer.classList.toggle('hidden');
+            chevron.style.transform = answer.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        ['basic', 'intermediate', 'advanced'].forEach(render);
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.replace('bg-blue-600', 'bg-gray-300');
+                    b.classList.replace('text-white', 'text-gray-800');
+                });
+                btn.classList.replace('bg-gray-300', 'bg-blue-600');
+                btn.classList.add('text-white');
+                document.getElementById(btn.dataset.tab).classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>
