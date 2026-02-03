@@ -6,55 +6,636 @@
     <title>MySQL Interview Q&A - Đầy Đủ & Chi Tiết</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1e40af;
+        }
+
+        /* Dark mode scrollbar */
+        body.dark-mode ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        body.dark-mode ::-webkit-scrollbar-thumb {
+            background: #ef4444;
+            border-radius: 4px;
+        }
+
+        body.dark-mode ::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+
+        /* Code block styling */
         pre {
-            background-color: #1e293b;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
             color: #e2e8f0;
             padding: 1rem;
             border-radius: 0.5rem;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             margin: 0.75rem 0;
+            font-size: 0.75rem;
+            line-height: 1.5;
+            border: 1px solid #334155;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (min-width: 640px) {
+            pre {
+                padding: 1.25rem;
+                font-size: 0.875rem;
+            }
         }
 
         code {
-            font-family: 'Courier New', monospace;
-            font-size: 0.875rem;
+            font-family: 'Courier New', 'Monaco', monospace;
         }
 
+        /* Example box styling */
         .example-box {
-            background-color: #f0f9ff;
-            border-left: 4px solid #3b82f6;
-            padding: 1rem;
-            margin: 0.75rem 0;
-            border-radius: 0 0.5rem 0.5rem 0;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-left: 5px solid #0ea5e9;
+            border-radius: 0.5rem;
+            padding: 0.875rem;
+            margin: 0.875rem 0;
+            font-size: 0.875rem;
+            box-shadow: 0 2px 4px rgba(6, 182, 212, 0.1);
         }
 
+        @media (min-width: 640px) {
+            .example-box {
+                padding: 1.25rem;
+                font-size: 1rem;
+            }
+        }
+
+        .example-box strong {
+            color: #0369a1;
+        }
+
+        /* Warning box styling */
         .warning-box {
-            background-color: #fef3c7;
-            border-left: 4px solid #f59e0b;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 5px solid #f59e0b;
+            border-radius: 0.5rem;
+            padding: 0.875rem;
+            margin: 0.875rem 0;
+            font-size: 0.875rem;
+            box-shadow: 0 2px 4px rgba(217, 119, 6, 0.1);
+        }
+
+        @media (min-width: 640px) {
+            .warning-box {
+                padding: 1.25rem;
+                font-size: 1rem;
+            }
+        }
+
+        .warning-box strong {
+            color: #b45309;
+        }
+
+        /* Table responsive */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0.875rem 0;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            background: white;
+        }
+
+        @media (min-width: 640px) {
+            table {
+                font-size: 0.875rem;
+            }
+        }
+
+        th,
+        td {
+            border: 1px solid #e5e7eb;
+            padding: 0.625rem;
+            text-align: left;
+        }
+
+        @media (min-width: 640px) {
+            th,
+            td {
+                padding: 0.875rem;
+            }
+        }
+
+        th {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+
+        tbody tr:hover {
+            background-color: #f0f9ff;
+        }
+
+        /* Touch targets */
+        .touch-target {
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Smooth transitions */
+        .answer-content {
+            transition: all 0.3s ease-in-out;
+            max-height: 10000px;
+            opacity: 1;
+        }
+
+        .answer-content.hidden {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+
+        /* Question card styling */
+        .question-card {
+            border-radius: 0.75rem;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .question-card:active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .question-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-btn {
+            width: 100%;
+            text-align: left;
             padding: 1rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .question-btn:active {
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+        }
+
+        /* Tab buttons scrollable on mobile */
+        .tab-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.5rem 0;
+        }
+
+        .tab-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Tab button styling */
+        .tab-btn {
+            flex-shrink: 0;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .tab-btn:not(.active) {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+
+        /* Prevent text selection on buttons */
+        button {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        /* Better focus states */
+        button:focus-visible {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+
+        /* List styling */
+        ul,
+        ol {
+            padding-left: 1.5rem;
             margin: 0.75rem 0;
-            border-radius: 0 0.5rem 0.5rem 0;
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+
+        /* Chevron animation */
+        .chevron {
+            transition: transform 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        /* Search input */
+        #searchInput {
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+
+        #searchInput:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Scroll to top button */
+        #scrollTop {
+            transition: all 0.3s ease;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        #scrollTop:not(.hidden) {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #scrollTop:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        #scrollTop:active {
+            transform: translateY(-1px);
+        }
+
+        /* Dark mode toggle */
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: scale(1.05);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+
+        /* Dark mode styles - Black & Red theme */
+        body.dark-mode {
+            background-color: #000000;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode #searchInput {
+            background-color: #1a1a1a;
+            border-color: #7f1d1d;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode #searchInput::placeholder {
+            color: #b4b4b4;
+        }
+
+        body.dark-mode #searchInput:focus {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        body.dark-mode .question-card {
+            background-color: #1a1a1a;
+            border-color: #7f1d1d;
+        }
+
+        body.dark-mode .question-btn {
+            background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .question-btn span {
+            color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .question-btn svg {
+            color: #ef4444;
+        }
+
+        body.dark-mode .answer-content {
+            background-color: #000000;
+            border-top-color: #7f1d1d;
+        }
+
+        body.dark-mode table {
+            background-color: #1a1a1a;
+        }
+
+        body.dark-mode th {
+            background: linear-gradient(135deg, #7f1d1d 0%, #1a1a1a 100%);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode tbody tr:nth-child(even) {
+            background-color: #000000;
+        }
+
+        body.dark-mode tbody tr:hover {
+            background-color: #1a1a1a;
+        }
+
+        body.dark-mode th, body.dark-mode td {
+            border-color: #7f1d1d;
+        }
+
+        body.dark-mode .example-box {
+            background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
+            border-left-color: #ef4444;
+        }
+
+        body.dark-mode .example-box strong {
+            color: #fca5a5;
+        }
+
+        body.dark-mode .warning-box {
+            background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+            border-left-color: #dc2626;
+        }
+
+        body.dark-mode .warning-box strong {
+            color: #fecaca;
+        }
+
+        body.dark-mode pre {
+            background: linear-gradient(135deg, #000000 0%, #1a0f0f 100%);
+            border-color: #7f1d1d;
+        }
+
+        /* Smooth theme transition */
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        button, a {
+            transition: all 0.3s ease;
+        }
+
+        /* Dark mode header */
+        body.dark-mode header {
+            background: linear-gradient(to right, #b91c1c, #dc2626, #b91c1c) !important;
+        }
+
+        /* Dark mode active tab */
+        body.dark-mode .tab-btn.active {
+            background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%) !important;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 639px) {
+            body {
+                font-size: 16px;
+            }
+
+            .max-w-7xl {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+
+            .tab-btn {
+                padding: 0.625rem 1rem;
+                font-size: 0.75rem;
+            }
+
+            .question-btn {
+                padding: 1.125rem;
+                gap: 0.75rem;
+                font-size: 26px;
+            }
+
+            .answer-content {
+                padding: 1rem;
+                font-size: 26px;
+            }
+
+            li {
+                margin-bottom: 0.75rem;
+            }
+
+            p {
+                line-height: 1.8;
+                margin-bottom: 0.75rem;
+            }
+
+            pre {
+                margin: 0.5rem -0.75rem;
+                border-radius: 0;
+                padding: 1rem 0.75rem;
+            }
+
+            .example-box, .warning-box {
+                padding: 1rem;
+                margin: 1rem 0;
+            }
+        }
+
+        @media (max-width: 479px) {
+            body {
+                font-size: 30px;
+            }
+
+            .question-btn {
+                padding: 1.25rem;
+                font-size: 30px;
+            }
+
+            .answer-content {
+                background: linear-gradient(135deg, #e0f2fe 0%, #cffafe 100%);
+                padding: 1.125rem;
+                font-size: 30px;
+            }
+        }
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #000000;
+                color: #e2e8f0;
+            }
+
+            header {
+                background: linear-gradient(to right, #b91c1c, #dc2626, #b91c1c) !important;
+            }
+
+            .question-card {
+                background-color: #1a1a1a;
+                border-color: #7f1d1d;
+            }
+
+            .question-btn {
+                background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            }
+
+            .answer-content {
+                background-color: #000000;
+            }
+
+            .tab-btn.active {
+                background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%) !important;
+            }
+
+            table {
+                background-color: #1a1a1a;
+            }
+
+            th {
+                background: linear-gradient(135deg, #7f1d1d 0%, #1a1a1a 100%);
+                color: #e2e8f0;
+            }
+
+            tbody tr:nth-child(even) {
+                background-color: #000000;
+            }
+
+            tbody tr:hover {
+                background-color: #1a1a1a;
+            }
+
+            th, td {
+                border-color: #7f1d1d;
+            }
         }
     </style>
 </head>
 
 <body class="bg-gray-100 text-gray-800">
-    <div class="max-w-7xl mx-auto p-6">
-        <h1 class="text-3xl font-bold mb-6 text-center text-blue-800">Ngân hàng Câu hỏi Phỏng vấn MySQL - Chi Tiết & Ví
-            Dụ</h1>
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-900 text-white sticky top-0 z-50 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 sm:py-5">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex-1">
+                    <h1 class="text-2xl sm:text-4xl font-bold mb-2 leading-tight">
+                        Ngân hàng Câu hỏi Phỏng vấn MySQL
+                    </h1>
+                    <p class="text-blue-100 text-sm sm:text-base font-medium">📚 Đầy đủ & Chi tiết với ví dụ thực tế 💡</p>
+                </div>
+                <button class="theme-toggle" id="themeToggle" title="Chuyển đổi Dark/Light Mode" aria-label="Toggle dark mode">
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-        <!-- Tabs -->
-        <div class="flex gap-2 mb-6 flex-wrap">
-            <button class="tab-btn px-4 py-2 rounded bg-blue-600 text-white" data-tab="basic">Cơ bản (30 câu)</button>
-            <button class="tab-btn px-4 py-2 rounded bg-gray-300" data-tab="intermediate">Trung cấp (30 câu)</button>
-            <button class="tab-btn px-4 py-2 rounded bg-gray-300" data-tab="advanced">Nâng cao (28 câu)</button>
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
+        <!-- Tabs - Scrollable on mobile -->
+        <div class="tab-container mb-6 sm:mb-8">
+            <button
+                class="tab-btn active px-4 py-2.5 rounded-lg text-white font-semibold whitespace-nowrap touch-target transition-all"
+                data-tab="basic">
+                <span class="hidden sm:inline">📖 </span>Cơ bản (30)
+            </button>
+            <button
+                class="tab-btn px-4 py-2.5 rounded-lg font-semibold whitespace-nowrap touch-target transition-all"
+                data-tab="intermediate">
+                <span class="hidden sm:inline">⚙️ </span>Trung cấp (30)
+            </button>
+            <button
+                class="tab-btn px-4 py-2.5 rounded-lg font-semibold whitespace-nowrap touch-target transition-all"
+                data-tab="advanced">
+                <span class="hidden sm:inline">🚀 </span>Nâng cao (28)
+            </button>
         </div>
 
-        <!-- CONTENT -->
-        <div id="basic" class="tab-content space-y-3"></div>
-        <div id="intermediate" class="tab-content hidden space-y-3"></div>
-        <div id="advanced" class="tab-content hidden space-y-3"></div>
-    </div>
+        <!-- Search/Filter -->
+        <div class="mb-6 sm:mb-8">
+            <input type="text" id="searchInput" placeholder="🔍 Tìm câu hỏi..."
+                class="w-full px-4 py-3 sm:py-3.5 rounded-lg border-2 border-gray-300 bg-white text-gray-800 placeholder-gray-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm sm:text-base font-medium touch-target shadow-sm transition-all">
+        </div>
+
+        <!-- CONTENT TABS -->
+        <div id="basic" class="tab-content space-y-3 sm:space-y-4"></div>
+        <div id="intermediate" class="tab-content hidden space-y-3 sm:space-y-4"></div>
+        <div id="advanced" class="tab-content hidden space-y-3 sm:space-y-4"></div>
+
+        <!-- Scroll to top button -->
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
+            class="fixed bottom-6 right-6 bg-gradient-to-br from-blue-600 to-blue-800 text-white p-3 sm:p-4 rounded-full shadow-xl touch-target z-40 hidden hover:shadow-2xl transition-all active:scale-95"
+            id="scrollTop"
+            title="Lên đầu trang">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+            </svg>
+        </button>
+    </main>
 
     <script>
         const data = {
@@ -2569,14 +3150,14 @@ CREATE TABLE SanPham_ChiTiet (
             el.innerHTML = '';
             data[tab].forEach((item, i) => {
                 el.innerHTML += `
-    <div class="border rounded bg-white shadow-sm hover:shadow-md transition-shadow mb-4 overflow-hidden">
-      <button class="w-full text-left p-4 font-semibold bg-gradient-to-r from-blue-50 to-white hover:from-blue-100 flex justify-between items-center" onclick="toggleAnswer(this)">
-        <span class="flex-1 pr-4">${item.q}</span>
-        <svg class="w-5 h-5 transform transition-transform chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+    <div class="question-card">
+      <button class="question-btn" onclick="toggleAnswer(this)" title="Nhấp để xem câu trả lời">
+        <span class="flex-1 text-gray-800 font-semibold text-left">${item.q}</span>
+        <svg class="w-5 h-5 text-blue-600 flex-shrink-0 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
         </svg>
       </button>
-      <div class="p-4 border-t bg-gray-50 hidden text-sm leading-relaxed answer-content">
+      <div class="p-4 sm:p-5 border-t border-gray-200 hidden text-sm sm:text-base leading-relaxed answer-content">
         ${item.a}
       </div>
     </div>`;
@@ -2590,19 +3171,97 @@ CREATE TABLE SanPham_ChiTiet (
             chevron.style.transform = answer.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
         }
 
+        // Render all tabs
         ['basic', 'intermediate', 'advanced'].forEach(render);
 
+        // Dark mode toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const htmlElement = document.documentElement;
+
+        // Initialize theme from localStorage or system preference
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme) {
+                applyTheme(savedTheme);
+            } else if (prefersDark) {
+                applyTheme('dark');
+            } else {
+                applyTheme('light');
+            }
+        }
+
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark-mode');
+                themeIcon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            applyTheme(isDarkMode ? 'light' : 'dark');
+        });
+
+        // Initialize theme on page load
+        initializeTheme();
+
+        // Tab switching
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.onclick = () => {
-                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-                document.querySelectorAll('.tab-btn').forEach(b => {
-                    b.classList.replace('bg-blue-600', 'bg-gray-300');
-                    b.classList.replace('text-white', 'text-gray-800');
+                // Collapse all answer content first
+                document.querySelectorAll('.answer-content').forEach(answer => {
+                    answer.classList.add('hidden');
                 });
-                btn.classList.replace('bg-gray-300', 'bg-blue-600');
-                btn.classList.add('text-white');
+                document.querySelectorAll('.chevron').forEach(chevron => {
+                    chevron.style.transform = 'rotate(0deg)';
+                });
+
+                // Hide all tabs
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                
+                // Reset all buttons
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.classList.add('bg-gray-300', 'text-gray-700');
+                    b.classList.remove('bg-gradient-to-br', 'from-blue-600', 'to-blue-800', 'text-white', 'box-shadow');
+                });
+                
+                // Activate current
+                btn.classList.add('active');
+                btn.classList.remove('bg-gray-300', 'text-gray-700');
+                btn.classList.add('bg-gradient-to-br', 'from-blue-600', 'to-blue-800', 'text-white');
+                
+                // Show current tab
                 document.getElementById(btn.dataset.tab).classList.remove('hidden');
             }
+        });
+
+        // Scroll to top button
+        window.addEventListener('scroll', () => {
+            const scrollBtn = document.getElementById('scrollTop');
+            if (window.scrollY > 300) {
+                scrollBtn.classList.remove('hidden');
+            } else {
+                scrollBtn.classList.add('hidden');
+            }
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            document.querySelectorAll('.question-card').forEach(card => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = text.includes(query) ? '' : 'none';
+            });
         });
     </script>
 </body>
